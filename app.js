@@ -1,23 +1,24 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes30";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes30";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes31";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes31";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes30";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes30";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes30";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes30";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes30";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes30";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes30";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes30";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes30";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes30";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes30";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes30";
-import { adminCounts, filterAdminAccounts, masterTeamSummary } from "./dashboard-insights.mjs?v=3routes30";
-import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes30";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes30";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes30";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes30";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes31";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes31";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes31";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes31";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes31";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes31";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes31";
+import { createPushUI } from "./push-ui.mjs?v=3routes31";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes31";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes31";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes31";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes31";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes31";
+import { adminCounts, filterAdminAccounts, masterTeamSummary } from "./dashboard-insights.mjs?v=3routes31";
+import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes31";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes31";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes31";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes31";
 
 const $ = (id) => document.getElementById(id);
 // Keep the existing V2 workspace DOM intact while switching the two top-level tools.
@@ -65,7 +66,7 @@ let masterTeamTechnicians = new Map();
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes30";
+const APP_BUILD = "3routes31";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -194,6 +195,11 @@ const issuesUI = createIssuesUI({
   $, getSupabase: () => supabase, getProfile: () => activeProfile,
   navigation: issuesNavigation, notify, appVersion: APP_BUILD,
 });
+// CONFIRMAR_CITAS-041: avisos del sistema para el Administrador, con la app cerrada o en segundo plano.
+const pushUI = createPushUI({
+  $, rpc: (name, args) => supabase.rpc(name, args), getProfile: () => activeProfile,
+  openInbox: () => $("reportError").click(), refreshReports: () => { void issuesUI.refreshIndicator(); },
+});
 const adminRoutesUI = createAdminRoutesUI({
   $, rpc: (name, args) => supabase.rpc(name, args),
   getProfile: () => activeProfile, getUser: () => activeUser, notify,
@@ -304,6 +310,7 @@ function finishWorkspaceLoading(diagnostic) {
   publishLoginDiagnostic(diagnostic, null, "panel_shell_ready");
   void issuesUI.refreshIndicator();
   restoreToolSelection();
+  void pushUI.refresh();
 }
 
 function clearWorkspaceAgendaResults() {
@@ -427,6 +434,7 @@ async function routeSession({ preserveWorkspace = false } = {}) {
   const session = sessionData.session;
   workspaceSessionExpiry = session?.expires_at ?? null;
   if (!session) {
+    void pushUI.dropLocal();
     clearCancellationDraft();
     disposeWifiAccess(previousUserId, { clearChoice: true });
     issuesUI.reset(); adminRoutesUI.reset();
@@ -2077,7 +2085,7 @@ const myRoutes = mountMyRoutes({
 });
 
 function bindEvents() {
-  issuesUI.bind(); adminRoutesUI.bind();
+  issuesUI.bind(); adminRoutesUI.bind(); pushUI.bind();
   $("adminManagementTab").addEventListener("click", () => setAdminView("management"));
   $("adminRoutesTab").addEventListener("click", () => setAdminView("routes"));
   $("loginForm").addEventListener("submit", async (event) => {
@@ -2184,6 +2192,8 @@ function bindEvents() {
     issuesUI.reset(); adminRoutesUI.reset();
     clearRolePanelResults();
     setVisible("startupStatus", true);
+    // La baja del aviso necesita la sesión todavía abierta.
+    await pushUI.signOut();
     const { error } = await supabase.auth.signOut();
     if (error) await supabase.auth.signOut({ scope: "local" });
     await routeSession();
@@ -2397,6 +2407,7 @@ async function start() {
     if (event === "SIGNED_IN" && session?.user?.id === initializedWorkspaceUserId) return;
     if (["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED", "PASSWORD_RECOVERY"].includes(event)) {
       if (event === "SIGNED_OUT") {
+        void pushUI.dropLocal();
         clearCancellationDraft();
         $("cancelAppointmentDialog").close();
         try { sessionStorage.removeItem(workspaceResumeKey); } catch { /* Storage is optional. */ }

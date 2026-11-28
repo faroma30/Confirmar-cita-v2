@@ -61,6 +61,8 @@ jobs:
             my-routes-saved.mjs
             my-routes-ui.mjs
             my-routes.mjs
+            push-sw.js
+            push-ui.mjs
             release-update.mjs
             settings-navigation.mjs
             wifi-ocr-report-submit.mjs
