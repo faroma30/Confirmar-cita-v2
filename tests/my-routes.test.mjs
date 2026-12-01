@@ -23,10 +23,13 @@ test("ida y regreso para una visita, sin enlaces si falta un extremo", () => {
   const legs = buildLegs("Casa & portal", [activity]);
   const url = new URL(mapsLink(legs[0]));
   assert.equal(url.hostname, "www.google.com");
-  assert.equal(url.searchParams.get("origin"), "Casa & portal");
-  assert.equal(url.searchParams.get("destination"), appointment.full_address);
+  // CONFIRMAR_CITAS-043: solo búsqueda de la dirección de la cita; sin origen.
+  assert.equal(url.pathname, "/maps/search/");
+  assert.equal(url.searchParams.get("query"), appointment.full_address);
+  assert.equal(url.searchParams.get("origin"), null);
   assert.equal(legs[1].to.type, "Casa");
-  assert.equal(mapsLink(buildLegs("", [activity])[0]), "");
+  assert.equal(new URL(mapsLink(buildLegs("", [activity])[0])).searchParams.get("query"), appointment.full_address);
+  assert.equal(mapsLink(buildLegs("", [activity])[1]), "");
   assert.equal(buildLegs("", []).length, 0);
 });
 
@@ -240,7 +243,7 @@ test("incluye la jornada Oracle completa y aplica solo las dos ubicaciones habit
   assert.ok(result.every(a => a.endTime === ""));
   const legs = buildLegs(formatRouteLocation(usual.home), result);
   assert.equal(mapsLink(legs[5]), "");
-  assert.equal(mapsLink(legs[6]), "");
+  assert.equal(new URL(mapsLink(legs[6])).searchParams.get("query"), result[6].address);
   assert.equal(legs[5].to.type, "Avería");
   assert.equal(legs[6].from.type, "Avería");
   assert.equal(combineActivities([], base).find(a => a.time === "11:00").address, "Vía original 6");

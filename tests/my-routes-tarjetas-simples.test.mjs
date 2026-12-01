@@ -116,7 +116,7 @@ test("«¿Querías decir…?» y «Editar» siguen a la vista y funcionan; la at
   assert.match(visible(get("List")).join("\n"), /Calle Inventada Nueva 99, Vilaficticia|Calle Inventada Nueva 99, Vilafictícia/);
   const html = await read("index.html");
   assert.equal(html.match(/CartoCiudad © IGN-CNIG/g).length, 1);
-  assert.equal(html.match(/Al abrir un tramo, sus direcciones se comparten con Google Maps\./g).length, 1);
+  assert.equal(html.match(/Al abrir Google Maps se comparte con él la dirección de esa cita\./g).length, 1);
   assert.ok(html.indexOf('id="myRoutesList"') < html.indexOf('id="myRoutesAttribution"'));
 });
 

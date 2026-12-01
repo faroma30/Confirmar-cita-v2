@@ -1,8 +1,8 @@
-import { editableAddress } from "./my-routes-address.mjs?v=3routes31";
-import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes31";
-import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes31";
-import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes31";
-import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes31";
+import { editableAddress } from "./my-routes-address.mjs?v=3routes32";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes32";
+import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes32";
+import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes32";
+import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes32";
 
 // CONFIRMAR_CITAS-027: ubicación de una corrección (calle tal como se escribe, con su tipo de vía), o null si
 // tiene caracteres que no se pueden enviar. Mismas reglas que «Editar» y que el servidor.
@@ -474,13 +474,19 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
     if (!alive()) return null;
     const edits = activityEdits.get(selectedDate) ?? new Map();
     const activities = combineActivities(appointments, ignored, preferences, edits);
-    const legs = buildLegs(formatRouteLocation(preferences.home), activities);
+    // CONFIRMAR_CITAS-043: la lista muestra todo (`activities`); la ruta salta lo que no tiene ubicación.
+    const outside = locationlessEdits(activities);
+    const routed = outside.size
+      ? combineActivities(appointments, ignored, preferences, new Map([...edits, ...outside])) : activities;
+    const legs = buildLegs(formatRouteLocation(preferences.home), routed);
     // Submit the agenda with the technician's edits. CONFIRMAR_CITAS-017: an address corrected in
     // «Editar desplazamiento» is sent too (same rules as the server), so the leg is recalculated with it.
     // Results are matched to displayed stops; no result is applied to a different leg.
     const safeEdits = [...edits].filter(([, edit]) => edit.location === null || sendableRouteLocation(edit.location));
+    const sentEdits = [...safeEdits,
+      ...locationlessEdits(combineActivities(appointments, ignored, preferences, new Map(safeEdits)))];
     let canonical = buildLegs(formatRouteLocation(preferences.home),
-      combineActivities(appointments, ignored, preferences, new Map(safeEdits)));
+      combineActivities(appointments, ignored, preferences, new Map(sentEdits)));
     const key = leg => JSON.stringify([leg.from.key, leg.to.key, leg.from.address, leg.to.address]);
     let positions = new Map(canonical.map((leg, index) => [key(leg), index]));
     const eligible = leg => leg.from.key && leg.to.key && leg.from.address && leg.to.address;
@@ -520,7 +526,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         const wanted = explicit && correctedKeys && journey ? requested(correctedKeys) : null;
         if (wanted && !wanted.length) { only = []; return []; }
         only = wanted && wanted.length < canonical.length ? wanted : null;
-        return estimatesProvider.estimateJourney(canonical, { date: selectedDate, edits: safeEdits, ...(estimatesProvider.manual ? { cachedOnly: !explicit, ...(explicit ? { onWait } : {}) } : {}), ...(only ? { only } : {}), ...(useHome ? { useHome: true } : {}) });
+        return estimatesProvider.estimateJourney(canonical, { date: selectedDate, edits: sentEdits, ...(estimatesProvider.manual ? { cachedOnly: !explicit, ...(explicit ? { onWait } : {}) } : {}), ...(only ? { only } : {}), ...(useHome ? { useHome: true } : {}) });
       };
       let batch;
       try { batch = await send(); }
@@ -528,7 +534,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         // La función anterior mantiene en la ruta las actividades excluidas y responde 409 (sin gastar
         // nada): se repite con la cadena anterior.
         const legacy = buildLegs(formatRouteLocation(preferences.home),
-          combineActivities(appointments, ignored, preferences, new Map(safeEdits), { legacyTransit: true }));
+          combineActivities(appointments, ignored, preferences, new Map(sentEdits), { legacyTransit: true }));
         const addresses = chain => JSON.stringify(chain.map(leg => [leg.from.address, leg.to.address]));
         if (!explicit || error?.status !== 409 || addresses(legacy) === addresses(canonical) || technicianId() !== actorId) throw error;
         canonical = legacy;
@@ -555,7 +561,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         await savedDays.save(selectedDate, keep);
       }
     }
-    return { activities, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
+    return { activities, outside, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
       key, edited, shownRecord, requested, ask, estimate, store, positions: () => positions };
   }
 
@@ -573,7 +579,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
       if (!selectedDate) { notice.textContent = "Selecciona una fecha."; return; }
       const plan = await prepareRoute(actorId, selectedDate, preferences, current);
       if (!plan) return;
-      const { activities, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
+      const { activities, outside, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
         key, edited, shownRecord } = plan;
       const onWait = seconds => { if (technicianId() === actorId) startWait(seconds); };
       let batch = null;
@@ -788,8 +794,9 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
       // CONFIRMAR_CITAS-026: tarjetas simples (actividad, dirección y desplazamiento). Lo técnico y el tiempo
       // libre no se borran: quedan en «Más detalles», cerrado por defecto.
       // CONFIRMAR_CITAS-031: las actividades excluidas del cálculo no cuentan como inicio de la jornada.
-      const firstStop = activities.find(item => !item.skipped);
-      const departure = firstStop === legs[0]?.to && estimates[0]
+      // CONFIRMAR_CITAS-043: tampoco las actividades sin ubicación.
+      const firstStop = activities.find(item => !item.skipped && !outside.has(item.key));
+      const departure = firstStop?.key === legs[0]?.to.key && estimates[0]
         && recommendedDeparture(legs[0].to.time, estimates[0].durationSeconds, preferences.margin);
       const heading = stop => [stop.time, stop.type].filter(Boolean).join(" · ");
       const kilometres = meters => (meters / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 });
@@ -812,13 +819,13 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
           : "Resumen de la ruta");
         if (homeClock) add(card, "h3", "Vuelves a casa hacia las " + homeClock);
         const notes = [];
-        if (!provider) add(card, "p", "Los tiempos de conducción están desactivados. Puedes abrir en Google Maps los tramos con ubicación completa.");
+        if (!provider) add(card, "p", "Los tiempos de conducción están desactivados. Puedes abrir en Google Maps la dirección de cada cita.");
         if (!departure && estimatesProvider && legs.length) {
           add(card, "p", "Hora de salida: sin calcular");
           const first = legs[0];
           const why = reasonOf(first) === "privacy" ? "el domicilio queda fuera del piloto"
             : !preferences.home ? "guarda tu domicilio en Ajustes para calcular la salida"
-            : firstStop !== first.to ? "la jornada no empieza con un desplazamiento desde casa"
+            : firstStop?.key !== first.to.key ? "la jornada no empieza con un desplazamiento desde casa"
             : !first.to.time ? "la primera actividad no tiene hora"
             : "falta el primer tramo: " + whyUnavailable(first);
           notes.push("Hora de salida no disponible: " + why + ".");
@@ -883,18 +890,20 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         const travel = text => { add(item, "p", text).className = "route-travel"; };
         const url = mapsLink(leg);
         // Un tiempo guardado se muestra aunque la dirección (corregida antes de cerrar) ya no esté.
-        if (!url && !estimates[index]) {
+        if ((!leg.from.address || !leg.to.address) && !estimates[index]) {
           const missing = [leg.from, leg.to].filter(stop => !stop.address)
             .map(stop => stop.time ? `${stop.type} (${stop.time})` : stop.type);
           if (leg.to.noDestination || leg.from.noDestination) {
             travel(leg.to.noDestination ? "Sin destino: no se calcula" : "Falta el destino de la otra actividad");
             notes.push("Tramo pendiente. " + noDestinationText);
+            mapsButton(item, url);
             return notes;
           }
           travel(!leg.to.address ? (leg.to.key ? "Falta la dirección" : "No hay domicilio guardado")
             : leg.from.key ? "Falta la dirección de la otra actividad" : "No hay domicilio guardado");
           notes.push(missing.length ? `Tramo pendiente: revisa ${missing.join(" y ")}.`
             : "Tramo pendiente: revisa la decisión de desplazamiento.");
+          mapsButton(item, url);
           return notes;
         }
         notes.push(label(leg.from) + " → " + label(leg.to));
@@ -961,13 +970,18 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
             notes.push("Motivo: " + whyUnavailable(leg) + ".");
           }
         }
-        if (!url) return notes;
+        mapsButton(item, url);
+        return notes;
+      }
+
+      // CONFIRMAR_CITAS-043: solo busca la dirección de la parada de la tarjeta.
+      function mapsButton(item, url) {
+        if (!url) return;
         const link = add(item, "a", "Abrir en Google Maps");
         link.className = "button secondary route-maps";
         link.href = url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        return notes;
       }
 
       if (activities.length) renderSummary();
@@ -986,7 +1000,8 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
             : gap.minutes >= 0 ? `Tiempo libre: ${formatMinutes(gap.minutes)} desde el fin de ${label(previous)}.`
             : `Tiempo libre: 0 min. Se solapa ${formatMinutes(-gap.minutes)} con ${label(previous)}.`);
         }
-        if (activity.travel === "pause") add(card, "p", "Sin desplazamiento").className = "route-travel";
+        if (outside.has(activity.key)) add(card, "p", "Sin ubicación: no entra en el cálculo").className = "route-travel";
+        else if (activity.travel === "pause") add(card, "p", "Sin desplazamiento").className = "route-travel";
         else {
           const short = shortAddress(activity.address);
           add(card, "p", short || "Sin dirección").className = "route-address";

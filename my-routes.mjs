@@ -122,10 +122,23 @@ export function buildLegs(home, activities) {
   return legs;
 }
 
-export function mapsLink({ from, to }) {
-  if (!from.address || !to.address) return "";
-  const params = new URLSearchParams({ api: "1", origin: from.address, destination: to.address, travelmode: "driving" });
-  return "https://www.google.com/maps/dir/?" + params;
+// CONFIRMAR_CITAS-043: el botón de Maps busca solo la dirección de la parada de la tarjeta (el destino del
+// tramo): sin origen, sin recorrido y sin pedir la ubicación del dispositivo.
+export function mapsLink({ to }) {
+  if (!to?.address) return "";
+  return "https://www.google.com/maps/search/?" + new URLSearchParams({ api: "1", query: to.address });
+}
+
+// CONFIRMAR_CITAS-043: las actividades sin ubicación no cuentan en el cálculo (siguen en la lista). Se marcan
+// como correcciones «pausa» que viajan en `edits`, así la función calcula la misma cadena (sin cambiarla).
+// Quedan fuera de la regla: las citas (la función no admite marcarlas), lo que el técnico haya decidido a mano
+// y las visitas a cliente sin dirección, que siguen avisando «Falta la dirección».
+const clientVisit = /instalacion|kit|manten|averia|reparacion|revision|inspeccion|tipo no detectado/;
+export function locationlessEdits(activities) {
+  return new Map(activities
+    .filter(activity => activity.editableTravel && !activity.override && activity.travel === "travel"
+      && !activity.address && !clientVisit.test(activityName(activity.type)))
+    .map(activity => [activity.key, { travel: "pause", location: null }]));
 }
 
 export async function estimateLeg(leg, provider, options) {
