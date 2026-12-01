@@ -40,7 +40,6 @@ jobs:
             agenda.css
             admin-directory.css
             tool-categories.css
-            verisure-logo.png
             admin-routes-ui.mjs
             admin-wifi-ocr-source.mjs
             agenda-parity.mjs

@@ -50,7 +50,9 @@ test("excluye supabase/, tests/, wifi-connect/tests/, .github/ y archivos de git
 test("incluye todo lo que hoy publica main, salvo supabase/, tests/ y wifi-connect/tests/", () => {
   const main = git("ls-tree", "-r", "--name-only", "main");
   // CONFIRMAR_CITAS-031: retirado a propósito por decisión del Director.
-  const retired = new Set(["kpi-access.mjs"]);
+  // CONFIRMAR_CITAS-043: el logo anterior se sustituye por la identidad Citafirme (icons/).
+  const retired = new Set(["kpi-access.mjs", "verisure-logo.png", "icons/apple-touch-icon.png", "icons/icon-192.png",
+    "icons/icon-512.png", "icons/icon-192-maskable.png", "icons/icon-512-maskable.png"]);
   const missing = main.filter(file => !isForbidden(file) && !notWeb.has(file) && !retired.has(file) && !published.has(file));
   assert.deepEqual(missing, []);
 });

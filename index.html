@@ -3,25 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e30613">
-  <meta name="app-build" content="3routes33">
+  <meta name="theme-color" content="#0e5e6f">
+  <meta name="app-build" content="3routes34">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://qbjydrltoxysydujtyns.supabase.co; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
-  <title>Confirmar Citas · Acceso de equipo</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3routes33">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=3routes33">
-  <link rel="stylesheet" href="./app.css?v=3routes33">
-  <link rel="stylesheet" href="./agenda.css?v=3routes33">
-  <link rel="stylesheet" href="./admin-directory.css?v=3routes33">
-  <link rel="stylesheet" href="./tool-categories.css?v=3routes33">
+  <title>Citafirme · Acceso de equipo</title>
+  <link rel="manifest" href="./manifest.webmanifest?v=3routes34">
+  <link rel="icon" type="image/svg+xml" href="./icons/citafirme-icono.svg?v=3routes34">
+  <link rel="apple-touch-icon" href="./icons/citafirme-apple-touch.png?v=3routes34">
+  <meta name="apple-mobile-web-app-title" content="Citafirme">
+  <link rel="stylesheet" href="./app.css?v=3routes34">
+  <link rel="stylesheet" href="./agenda.css?v=3routes34">
+  <link rel="stylesheet" href="./admin-directory.css?v=3routes34">
+  <link rel="stylesheet" href="./tool-categories.css?v=3routes34">
 </head>
 <body>
   <main class="shell">
     <header class="header hero">
       <button id="reportError" class="hero-report hidden" type="button" aria-label="Reportar error" title="Reportar error"><span aria-hidden="true">⚠</span><span class="report-label">Reportar error</span><span id="reportUnreadBadge" class="report-badge hidden" aria-label="Respuestas nuevas"></span></button>
       <div class="hero-inner">
-        <img class="brand-logo" src="./verisure-logo.png?v=3routes33" alt="Verisure" width="210" height="74">
-        <h1>Confirmar Citas<span id="runningBuild" class="running-build"></span></h1>
+        <img class="brand-logo" src="./icons/citafirme-marca-sobre-oscuro.svg?v=3routes34" alt="Citafirme" width="210" height="74">
+        <h1>Citafirme<span id="runningBuild" class="running-build"></span></h1>
       </div>
       <div class="hero-actions">
         <button id="settingsToggle" class="gear hidden" type="button" aria-label="Ajustes" title="Ajustes">⚙️</button>
@@ -41,7 +43,7 @@
     <section id="startupError" class="panel narrow hidden" role="alert">
       <span class="pill pending">No se pudo iniciar</span>
       <h2>La aplicación no está disponible</h2>
-      <p>No se pudo cargar o inicializar Confirmar Citas. Recarga la página y, si continúa, avisa al administrador.</p>
+      <p>No se pudo cargar o inicializar Citafirme. Recarga la página y, si continúa, avisa al administrador.</p>
       <button id="retryStartup" class="button secondary" type="button">Volver a intentar</button>
     </section>
     <section id="configWarning" class="panel hidden">
@@ -403,8 +405,8 @@
       </dialog>
     </section>
   </main>
-  <script src="./config.js?v=3routes33"></script>
-  <script src="./startup-status.js?v=3routes33"></script>
-  <script type="module" src="./app.js?v=3routes33"></script>
+  <script src="./config.js?v=3routes34"></script>
+  <script src="./startup-status.js?v=3routes34"></script>
+  <script type="module" src="./app.js?v=3routes34"></script>
 </body>
 </html>

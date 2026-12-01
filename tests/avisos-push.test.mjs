@@ -264,7 +264,7 @@ test("service worker: con la app cerrada muestra solo el texto fijo", async () =
     const app = worker();
     await app.emit("push", pushEvent(received));
     assert.deepEqual(app.shown.map(n => n.body), [expected]);
-    assert.equal(app.shown[0].title, "Confirmar Citas");
+    assert.equal(app.shown[0].title, "Citafirme");
   }
 });
 
@@ -483,7 +483,7 @@ test("mensajes del service worker y apertura desde el aviso", async () => {
 
 test("app.js engancha el alta, la baja al cerrar sesión y la publicación incluye los archivos nuevos", () => {
   const app = read("app.js");
-  assert.match(app, /from "\.\/push-ui\.mjs\?v=3routes33"/);
+  assert.match(app, /from "\.\/push-ui\.mjs\?v=3routes34"/);
   assert.match(app, /pushUI\.bind\(\)/);
   assert.match(app, /void pushUI\.refresh\(\);/);
   const signOut = app.slice(app.indexOf('$("signOut").addEventListener'), app.indexOf('$("masterOwnTab")'));
