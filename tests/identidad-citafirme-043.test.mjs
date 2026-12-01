@@ -17,10 +17,25 @@ test("043 C: nombre Citafirme en título, cabecera, error de arranque, manifiest
   assert.equal(manifest.name, "Citafirme");
   assert.equal(manifest.short_name, "Citafirme");
   assert.match(await read("push-sw.js"), /showNotification\("Citafirme"/);
-  // Lo técnico no cambia: misma dirección de la app instalada y mismas pestañas de herramientas.
+  // Lo técnico no cambia: misma dirección de la app instalada.
   assert.equal(manifest.start_url, "/Confirmar-cita-v2/");
   assert.equal(manifest.scope, "/Confirmar-cita-v2/");
-  assert.match(html, />Confirmar Citas<\/button>[\s\S]*>Wifi Connect<\/button>/);
+  assert.match(html, />Citafirme<\/button>[\s\S]*>Wifi Connect<\/button>/);
+  assert.match(html, /AGENDA PERSONAL<\/p><h2>Citafirme<\/h2>/);
+  assert.doesNotMatch(html, /Confirmar Citas|Verisure/i);
+  assert.match(await read("issues-ui.mjs"), /\["cc", "Nuevo reporte de Citafirme"\]/);
+});
+
+test("043 C: lo que va al cliente y el texto del push del servidor no cambian", async () => {
+  const app = await read("app.js");
+  for (const kept of ['DEFAULT_CANCEL_TO = "toa.alianzas@verisure.es"', "técnico de la alarma de Verisure* para hacer la instalación",
+    "técnico de la alarma de Verisure* para hacer el mantenimiento", 'storageKey: "confirmar-citas-v2-auth-session"']) {
+    assert.ok(app.includes(kept), kept);
+  }
+  // La función `notify-new-report` envía este texto y el service worker lo compara: cambia con ella, aparte.
+  const worker = await read("push-sw.js");
+  assert.match(worker, /"Nuevo reporte de Confirmar Citas"/);
+  assert.match(await read("supabase/functions/notify-new-report/core.mjs"), /Nuevo reporte de Confirmar Citas/);
 });
 
 async function pngSize(file) {

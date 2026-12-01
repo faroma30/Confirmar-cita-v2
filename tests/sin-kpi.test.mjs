@@ -27,7 +27,7 @@ test("la barra de herramientas conserva sus dos pestañas, iguales, en dos colum
   const html = read("index.html").replace(/\r\n/g, "\n");
   const nav = html.slice(html.indexOf('<nav id="toolCategories"'), html.indexOf('<section id="wifiConnectPanel"'));
   assert.deepEqual([...nav.matchAll(/<button id="(\w+)"[^>]*>([^<]+)<\/button>/g)].map(m => [m[1], m[2]]),
-    [["confirmarToolTab", "Confirmar Citas"], ["wifiToolTab", "Wifi Connect"]]);
+    [["confirmarToolTab", "Citafirme"], ["wifiToolTab", "Wifi Connect"]]);
   assert.match(read("tool-categories.css"), /\.tool-categories \{ display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(read("app.js"), /setVisible\("toolCategories", allowed && !overlay\);/);
   for (const id of ["myRoutesTab", "myRoutesAgendaTab", "wifiConnectPanel"]) assert.ok(html.includes(`id="${id}"`), id);
