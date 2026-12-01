@@ -1,24 +1,24 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes32";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes32";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes33";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes33";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes32";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes32";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes32";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes32";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes32";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes32";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes32";
-import { createPushUI } from "./push-ui.mjs?v=3routes32";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes32";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes32";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes32";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes32";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes32";
-import { adminCounts, filterAdminAccounts, masterTeamSummary } from "./dashboard-insights.mjs?v=3routes32";
-import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes32";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes32";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes32";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes32";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes33";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes33";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes33";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes33";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes33";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes33";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes33";
+import { createPushUI } from "./push-ui.mjs?v=3routes33";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes33";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes33";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes33";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes33";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes33";
+import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes33";
+import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes33";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes33";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes33";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes33";
 
 const $ = (id) => document.getElementById(id);
 // Keep the existing V2 workspace DOM intact while switching the two top-level tools.
@@ -63,10 +63,13 @@ let initializedWorkspaceUserId = null;
 let initializedWorkspaceRole = null;
 let masterSelectedTechnicianId = "";
 let masterTeamTechnicians = new Map();
+// CONFIRMAR_CITAS-043: citas del técnico elegido y filtro de la vista «Rutas del equipo».
+let masterRouteRows = [];
+let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes32";
+const APP_BUILD = "3routes33";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -322,6 +325,9 @@ function clearWorkspaceAgendaResults() {
   $("appointmentStats").replaceChildren();
   $("appointmentFilters").replaceChildren();
   $("appointmentIgnored").textContent = "";
+  masterRouteRows = [];
+  masterRouteFilter = "all";
+  $("masterRouteFilters").replaceChildren();
   $("masterAppointmentList").replaceChildren();
   $("masterSummaryTotals").replaceChildren();
   $("masterSummaryTechnicians").replaceChildren();
@@ -332,6 +338,8 @@ function clearRolePanelResults() {
   adminAccounts = [];
   adminActivityOffset = 0;
   masterTeamTechnicians = new Map();
+  masterRouteRows = [];
+  $("masterRouteFilters").replaceChildren();
   for (const id of ["adminSummary", "adminTeams", "adminAccounts", "adminActivity",
     "masterSummaryTotals", "masterSummaryTechnicians"]) {
     $(id).replaceChildren();
@@ -1543,51 +1551,53 @@ async function loadMasterAppointments() {
   const target = $("masterAppointmentList");
   target.replaceChildren();
   if (error || !Array.isArray(data)) {
+    masterRouteRows = [];
+    $("masterRouteFilters").replaceChildren();
     target.textContent = "No se pudo consultar la supervisión.";
     $("masterSummaryTotals").textContent = "No se pudo cargar el resumen.";
     $("masterSummaryTechnicians").replaceChildren();
     return false;
   }
   renderMasterTeamSummary(data);
-  const rows = data.filter((row) => technicianId && row.technician_id === technicianId);
-  if (!rows.length) { const empty = document.createElement("div"); empty.className = "agenda-empty"; empty.textContent = technicianId ? "Este técnico no tiene citas para esta fecha." : "Selecciona un técnico de tus equipos para consultar su ruta."; target.append(empty); return true; }
-  for (const row of rows) {
-    const item = document.createElement("article"); item.className = "master-appointment-row";
+  masterRouteRows = data.filter((row) => technicianId && row.technician_id === technicianId);
+  renderMasterRouteList();
+  return true;
+}
+
+function renderMasterRouteList() {
+  const technicianId = masterSelectedTechnicianId;
+  const target = $("masterAppointmentList");
+  target.replaceChildren();
+  const empty = (text) => { const box = document.createElement("div"); box.className = "agenda-empty"; box.textContent = text; target.append(box); };
+  if (!masterRouteRows.length) {
+    $("masterRouteFilters").replaceChildren();
+    empty(technicianId ? "Este técnico no tiene citas para esta fecha." : "Selecciona un técnico de tus equipos para consultar su ruta.");
+    return;
+  }
+  renderVisitFilters(document, $("masterRouteFilters"), masterRouteFilter, (value) => { masterRouteFilter = value; renderMasterRouteList(); });
+  const shown = filterVisits(masterRouteRows, masterRouteFilter);
+  if (!shown.length) { empty("No hay citas con este filtro."); return; }
+  for (const row of shown) {
+    const item = document.createElement("article"); item.className = "master-appointment-row visit-card";
     const content = document.createElement("div");
     const title = document.createElement("strong"); title.textContent = `${row.scheduled_time} · ${row.population} · ${row.technician}`;
     const meta = document.createElement("span"); meta.textContent = "Fecha: " + formatDateTitle(row.work_date) + " · Prospecto: " + (row.prospect_ref || "—");
-    const status = document.createElement("span");
-    status.className = "state-badge master-route-status " + row.status;
-    status.textContent = humanStatus(row.status);
     content.append(title, meta);
     appendCancellationReason(content, row.status, row.cancellation_reason, "master-cancellation-reason");
     const side = document.createElement("div");
     side.className = "master-route-indicators";
-    side.append(status);
-    const contact = document.createElement("span");
-    contact.className = `contact-badge${row.contacted_at ? "" : " not-contacted"}`;
-    contact.textContent = row.contacted_at
-      ? `WhatsApp abierto · ${new Date(row.contacted_at).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}`
-      : "WhatsApp no abierto";
-    side.append(contact);
-    const updated = document.createElement("span"); updated.textContent = `Actualizada ${new Date(row.last_updated_at).toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}`; side.append(updated);
+    side.append(...visitNodes(document, row));
     item.append(content, side); target.append(item);
   }
-  return true;
 }
 
 function appendSummaryCounts(target, counts) {
-  for (const [label, value, kind] of [
-    ["Instalaciones", counts.total, "total"], ["Pendientes", counts.pending, "pending"],
-    ["Contactadas", counts.contacted, "contacted"], ["Confirmadas", counts.confirmed, "confirmed"],
-    ["Canceladas", counts.cancelled, "cancelled"],
-  ]) {
-    const card = document.createElement("div");
-    card.className = `dashboard-stat ${kind}`;
-    const number = document.createElement("strong"); number.textContent = String(value);
-    const caption = document.createElement("span"); caption.textContent = label;
-    card.append(number, caption); target.append(card);
-  }
+  const card = document.createElement("div");
+  card.className = "dashboard-stat total";
+  const number = document.createElement("strong"); number.textContent = String(counts.total);
+  const caption = document.createElement("span"); caption.textContent = "Instalaciones";
+  card.append(number, caption); target.append(card);
+  renderVisitCounters(document, target, counts);
 }
 
 function renderMasterTeamSummary(rows) {
@@ -1600,7 +1610,7 @@ function renderMasterTeamSummary(rows) {
   target.replaceChildren();
   for (const [technicianId, name] of masterTeamTechnicians) {
     const counts = byTechnician.get(technicianId) ?? {
-      total: 0, pending: 0, contacted: 0, confirmed: 0, cancelled: 0,
+      total: 0, uncontacted: 0, contacted: 0, confirmed: 0, cancelled: 0,
     };
     const card = document.createElement("article"); card.className = "dashboard-technician";
     const heading = document.createElement("h4"); heading.textContent = name;

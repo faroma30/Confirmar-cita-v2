@@ -54,3 +54,11 @@
 #myRoutesView .route-street-form[hidden]{display:none}
 #myRoutesView .route-street-form label{min-width:0}
 #myRoutesView .route-street-form input{min-width:0;min-height:48px;margin-top:4px;font-size:16px}
+/* CONFIRMAR_CITAS-043: tarjetas de «Rutas de técnicos». Colores de estado de siempre; texto además del color. */
+.dashboard-stat.uncontacted{background:#fff4ce;color:#6e5300}.dashboard-stat.contacted{background:#e8f1ff;color:#18508c}.dashboard-stat.uncontacted span,.dashboard-stat.contacted span{color:inherit}
+.visit-filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.visit-chip{min-height:44px}
+.visit-card .visit-badge{display:inline-flex;width:max-content;max-width:100%;align-items:center;border:2px solid currentColor;border-radius:999px;padding:6px 14px;margin-top:4px;font-size:15px;font-weight:800}
+.visit-card .visit-badge.uncontacted{background:#fff4ce;color:#6e5300}.visit-card .visit-badge.contacted{background:#e8f1ff;color:#18508c}.visit-card .visit-badge.confirmed{background:#e3f5e9;color:#17653b}.visit-card .visit-badge.cancelled{background:#ffe5e5;color:#8e1920}
+.visit-card .visit-warning{display:block;background:#fff4ce;color:#6e5300;border-left:4px solid #c98a00;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:800}
+.visit-card .visit-timeline{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:#4a535d;overflow-wrap:anywhere}
+#adminRouteTechSummary:empty{display:none}

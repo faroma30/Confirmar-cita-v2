@@ -1,5 +1,6 @@
 import { dateOffset, madridDate } from "./agenda-parity.mjs";
 import { appendCancellationReason } from "./cancellation-reason.mjs?v=3bi1";
+import { filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes33";
 
 const STATUS = { pending: "Pendiente", confirmed: "Confirmada", cancelled: "Cancelada" };
 const timeText = (value) => value ? new Date(value).toLocaleString("es-ES", { timeZone: "Europe/Madrid" }) : "—";
@@ -16,6 +17,9 @@ export function createAdminRoutesUI({ $, rpc, getProfile, getUser, notify }) {
   let selected = null;
   let generation = 0;
   let dayOffset = 0;
+  // CONFIRMAR_CITAS-043: lo cargado y el filtro elegido (filtrar no vuelve a consultar).
+  let rows = [];
+  let filter = "all";
   const admin = () => getProfile()?.role === "admin" && getUser()?.id;
   const visible = (id, show) => $(id).classList.toggle("hidden", !show);
   const storageKey = () => `cc-admin-routes-${getUser()?.id}`;
@@ -76,25 +80,44 @@ export function createAdminRoutesUI({ $, rpc, getProfile, getUser, notify }) {
       p_technician_id: $("adminRouteTechnician").value || null,
     });
     if (request !== generation || !admin()) return;
-    if (error || !Array.isArray(data)) { list.textContent = "No se pudieron cargar las rutas."; return; }
-    const counts = { pending: 0, contacted: 0, confirmed: 0, cancelled: 0 };
-    data.forEach((a) => { counts[a.status] += 1; if (a.contacted_at) counts.contacted += 1; });
+    if (error || !Array.isArray(data)) { rows = []; clearViews(); list.textContent = "No se pudieron cargar las rutas."; return; }
+    rows = data;
+    renderSummary();
+    renderList();
+  }
+  function clearViews() {
+    for (const id of ["adminRouteSummary", "adminRouteTechSummary", "adminRouteFilters"]) $(id).replaceChildren();
+  }
+  function renderSummary() {
+    const totals = masterTeamSummary(rows);
     const summary = $("adminRouteSummary"); summary.replaceChildren();
-    for (const [label, count] of [["Pendientes",counts.pending],["Contactadas",counts.contacted],
-      ["Confirmadas",counts.confirmed],["Canceladas",counts.cancelled]]) {
-      const card = el("div", "", "dashboard-stat");
-      card.append(el("strong", count), el("span", label)); summary.append(card);
+    renderVisitCounters(document, summary, totals.total);
+    const technicians = $("adminRouteTechSummary"); technicians.replaceChildren();
+    if (!totals.technicians.length) return;
+    technicians.append(el("h3", "Resumen por técnico", "list-title"));
+    for (const counts of totals.technicians) {
+      const card = el("article", "", "dashboard-technician");
+      const stats = el("div", "", "dashboard-summary");
+      renderVisitCounters(document, stats, counts);
+      card.append(el("h4", counts.name), stats); technicians.append(card);
     }
+  }
+  function renderList() {
+    const list = $("adminRouteList");
     list.replaceChildren();
-    if (!data.length) { list.textContent = "No hay instalaciones para esta selección."; return; }
-    for (const a of data) {
-      const card = el("article", "", "admin-route-card");
+    if (!rows.length) {
+      $("adminRouteFilters").replaceChildren();
+      list.textContent = "No hay instalaciones para esta selección."; return;
+    }
+    renderVisitFilters(document, $("adminRouteFilters"), filter, (value) => { filter = value; renderList(); });
+    const shown = filterVisits(rows, filter);
+    if (!shown.length) { list.textContent = "No hay citas con este filtro."; return; }
+    for (const a of shown) {
+      const card = el("article", "", "admin-route-card visit-card");
       card.append(el("strong", `${a.scheduled_time} · ${a.population}`),
         el("span", `${a.technician} · ${a.team ?? "Sin equipo"}`),
         el("span", `Prospecto: ${a.prospect_ref ?? "—"}`),
-        el("span", `Estado: ${STATUS[a.status] ?? a.status}`),
-        el("span", `WhatsApp abierto: ${timeText(a.contacted_at)}`),
-        el("span", `Actualizada: ${timeText(a.updated_at)}`));
+        ...visitNodes(document, a));
       appendCancellationReason(card, a.status, a.cancellation_reason, "admin-cancellation-reason");
       const button = el("button", "Abrir detalle y corregir", "button secondary"); button.type = "button";
       button.addEventListener("click", () => { void openDetail(a.id); });
@@ -179,9 +202,9 @@ export function createAdminRoutesUI({ $, rpc, getProfile, getUser, notify }) {
     });
   }
   function reset() {
-    generation += 1; selected = null;
+    generation += 1; selected = null; rows = []; filter = "all";
     if ($("adminRouteDetail").open) $("adminRouteDetail").close();
-    $("adminRouteList").replaceChildren(); $("adminRouteSummary").replaceChildren();
+    $("adminRouteList").replaceChildren(); clearViews();
     $("adminRouteCurrent").replaceChildren(); $("adminRouteHistory").replaceChildren();
     $("adminRouteEditForm").reset();
   }
