@@ -4,7 +4,7 @@
 -- del técnico (`cc_my_route_locations*`, `cc_save_my_route_locations`): solo añade DOS funciones nuevas.
 -- El margen de salida no se edita desde aquí. No registra los valores en ningún historial.
 begin;
-
+-- >>> cuerpo
 create function public.cc_admin_technician_locations(p_technician_id uuid)
 returns jsonb
 language plpgsql stable security definer
@@ -70,5 +70,5 @@ revoke all on function public.cc_admin_technician_locations(uuid),
   public.cc_admin_save_technician_locations(uuid, jsonb, jsonb, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.cc_admin_technician_locations(uuid),
   public.cc_admin_save_technician_locations(uuid, jsonb, jsonb, jsonb) to authenticated;
-
+-- <<< cuerpo
 commit;

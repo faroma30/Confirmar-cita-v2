@@ -7,5 +7,5 @@ begin;
 -- >>> cuerpo
 drop function if exists public.cc_admin_save_technician_locations(uuid, jsonb, jsonb, jsonb);
 drop function if exists public.cc_admin_technician_locations(uuid);
--- <<< fin del cuerpo
+-- <<< cuerpo
 commit;
