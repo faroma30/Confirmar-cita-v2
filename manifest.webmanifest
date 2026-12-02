@@ -1,6 +1,6 @@
 {
-  "name": "Citafirme",
-  "short_name": "Citafirme",
+  "name": "EnRuta",
+  "short_name": "EnRuta",
   "start_url": "/Confirmar-cita-v2/",
   "scope": "/Confirmar-cita-v2/",
   "display": "standalone",
@@ -8,25 +8,19 @@
   "theme_color": "#0e5e6f",
   "icons": [
     {
-      "src": "/Confirmar-cita-v2/icons/citafirme-192.png",
+      "src": "/Confirmar-cita-v2/icons/enruta-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Confirmar-cita-v2/icons/citafirme-512.png",
+      "src": "/Confirmar-cita-v2/icons/enruta-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Confirmar-cita-v2/icons/citafirme-maskable-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/Confirmar-cita-v2/icons/citafirme-maskable-512.png",
+      "src": "/Confirmar-cita-v2/icons/enruta-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

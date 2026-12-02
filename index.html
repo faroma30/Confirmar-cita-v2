@@ -4,26 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e5e6f">
-  <meta name="app-build" content="3routes34">
+  <meta name="app-build" content="3routes35">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://qbjydrltoxysydujtyns.supabase.co; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
-  <title>Citafirme · Acceso de equipo</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3routes34">
-  <link rel="icon" type="image/svg+xml" href="./icons/citafirme-icono.svg?v=3routes34">
-  <link rel="apple-touch-icon" href="./icons/citafirme-apple-touch.png?v=3routes34">
-  <meta name="apple-mobile-web-app-title" content="Citafirme">
-  <link rel="stylesheet" href="./app.css?v=3routes34">
-  <link rel="stylesheet" href="./agenda.css?v=3routes34">
-  <link rel="stylesheet" href="./admin-directory.css?v=3routes34">
-  <link rel="stylesheet" href="./tool-categories.css?v=3routes34">
+  <title>EnRuta · Acceso de equipo</title>
+  <link rel="manifest" href="./manifest.webmanifest?v=3routes35">
+  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes35">
+  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes35">
+  <meta name="apple-mobile-web-app-title" content="EnRuta">
+  <link rel="stylesheet" href="./app.css?v=3routes35">
+  <link rel="stylesheet" href="./agenda.css?v=3routes35">
+  <link rel="stylesheet" href="./admin-directory.css?v=3routes35">
+  <link rel="stylesheet" href="./tool-categories.css?v=3routes35">
 </head>
 <body>
   <main class="shell">
     <header class="header hero">
       <button id="reportError" class="hero-report hidden" type="button" aria-label="Reportar error" title="Reportar error"><span aria-hidden="true">⚠</span><span class="report-label">Reportar error</span><span id="reportUnreadBadge" class="report-badge hidden" aria-label="Respuestas nuevas"></span></button>
       <div class="hero-inner">
-        <img class="brand-logo" src="./icons/citafirme-marca-sobre-oscuro.svg?v=3routes34" alt="Citafirme" width="210" height="74">
-        <h1>Citafirme<span id="runningBuild" class="running-build"></span></h1>
+        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes35" alt="EnRuta" width="210" height="74">
+        <h1>EnRuta<span id="runningBuild" class="running-build"></span></h1>
       </div>
       <div class="hero-actions">
         <button id="settingsToggle" class="gear hidden" type="button" aria-label="Ajustes" title="Ajustes">⚙️</button>
@@ -43,7 +43,7 @@
     <section id="startupError" class="panel narrow hidden" role="alert">
       <span class="pill pending">No se pudo iniciar</span>
       <h2>La aplicación no está disponible</h2>
-      <p>No se pudo cargar o inicializar Citafirme. Recarga la página y, si continúa, avisa al administrador.</p>
+      <p>No se pudo cargar o inicializar EnRuta. Recarga la página y, si continúa, avisa al administrador.</p>
       <button id="retryStartup" class="button secondary" type="button">Volver a intentar</button>
     </section>
     <section id="configWarning" class="panel hidden">
@@ -65,6 +65,7 @@
         <button class="button primary full" type="submit">Entrar</button>
       </form>
       <p class="fine login-help">¿Aún no tienes acceso? Contacta con tu Jefe de Equipo o Administrador para solicitarlo.</p>
+      <p class="fine dev-credit">Desarrollador: Fabián Rodríguez Martínez</p>
     </section>
     <section id="activationPanel" class="panel narrow hidden">
       <span class="pill pending">Activación pendiente</span>
@@ -82,7 +83,7 @@
     </section>
     <section id="workspace" class="hidden">
       <nav id="toolCategories" class="tool-categories hidden" aria-label="Herramientas" role="group">
-        <button id="confirmarToolTab" type="button" aria-pressed="true" aria-controls="confirmarToolContent">Citafirme</button>
+        <button id="confirmarToolTab" type="button" aria-pressed="true" aria-controls="confirmarToolContent">EnRuta</button>
         <button id="wifiToolTab" type="button" aria-pressed="false" aria-controls="wifiConnectPanel">Wifi Connect</button>
       </nav>
       <section id="wifiConnectPanel" class="hidden" aria-labelledby="wifiToolTab"></section>
@@ -244,7 +245,7 @@
           </div>
         </div>
         <div id="myRoutesAgenda">
-        <div class="agenda-heading"><div><p class="eyebrow">AGENDA PERSONAL</p><h2>Citafirme</h2></div></div>
+        <div class="agenda-heading"><div><p class="eyebrow">AGENDA PERSONAL</p><h2>EnRuta</h2></div></div>
         <div id="appointmentsLoading" class="notice" role="status" aria-live="polite">Cargando tus citas…</div>
         <div class="agenda-controls">
           <label id="appointmentTeamLabel" for="appointmentTeam">Equipo de importación</label>
@@ -405,8 +406,8 @@
       </dialog>
     </section>
   </main>
-  <script src="./config.js?v=3routes34"></script>
-  <script src="./startup-status.js?v=3routes34"></script>
-  <script type="module" src="./app.js?v=3routes34"></script>
+  <script src="./config.js?v=3routes35"></script>
+  <script src="./startup-status.js?v=3routes35"></script>
+  <script type="module" src="./app.js?v=3routes35"></script>
 </body>
 </html>

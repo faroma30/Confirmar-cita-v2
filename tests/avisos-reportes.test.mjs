@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { createIssuesUI } from "../issues-ui.mjs";
 
 const WIFI_TEXT = "Nuevo reporte de Wifi Connect";
-const CC_TEXT = "Nuevo reporte de Citafirme";
+const CC_TEXT = "Nuevo reporte de EnRuta";
 const PRIVATE = ["Persona Ficticia", "Texto privado ficticio", "Equipo Ficticio", "Red-Ficticia"];
 
 function fakeElement(tag = "div") {

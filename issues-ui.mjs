@@ -18,7 +18,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 // Contador del Administrador: sondeo con la app visible y avisos fijos, sin ningún dato del reporte.
 const PENDING_POLL_MS = 90_000;
 const NEW_REPORT_NOTICES = Object.freeze([
-  ["wifi", "Nuevo reporte de Wifi Connect"], ["cc", "Nuevo reporte de Citafirme"],
+  ["wifi", "Nuevo reporte de Wifi Connect"], ["cc", "Nuevo reporte de EnRuta"],
 ]);
 const nothingSeen = () => ({ wifi: 0, cc: 0 });
 const MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);

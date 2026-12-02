@@ -1,24 +1,24 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes34";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes34";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes35";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes35";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes34";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes34";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes34";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes34";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes34";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes34";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes34";
-import { createPushUI } from "./push-ui.mjs?v=3routes34";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes34";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes34";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes34";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes34";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes34";
-import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes34";
-import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes34";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes34";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes34";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes34";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes35";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes35";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes35";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes35";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes35";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes35";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes35";
+import { createPushUI } from "./push-ui.mjs?v=3routes35";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes35";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes35";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes35";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes35";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes35";
+import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes35";
+import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes35";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes35";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes35";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes35";
 
 const $ = (id) => document.getElementById(id);
 // Keep the existing V2 workspace DOM intact while switching the two top-level tools.
@@ -69,7 +69,7 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes34";
+const APP_BUILD = "3routes35";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -154,10 +154,10 @@ async function selectTool(tool, { push = true } = {}) {
   if (previousTool !== tool) requestAnimationFrame(() => window.scrollTo({ top: toolScroll[tool], behavior: "auto" }));
 }
 
+// CONFIRMAR_CITAS-044: al arrancar o reabrir siempre se empieza en la herramienta principal; Wifi Connect
+// solo se abre y se carga cuando el usuario toca su pestaña (la elección guardada ya no se usa para arrancar).
 function restoreToolSelection() {
-  let saved = "confirmar";
-  try { saved = localStorage.getItem(toolStorageKey(activeUser.id)) || "confirmar"; } catch {}
-  void selectTool(saved === "wifi" ? "wifi" : "confirmar", { push: false });
+  void selectTool("confirmar", { push: false });
 }
 
 function disposeWifiAccess(userId, { clearChoice = false } = {}) {

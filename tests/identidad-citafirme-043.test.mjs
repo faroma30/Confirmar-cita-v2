@@ -1,4 +1,5 @@
-// CONFIRMAR_CITAS-043 (bloque C): identidad Citafirme, solo visual. Comprobaciones sin red.
+// CONFIRMAR_CITAS-043 (bloque C): identidad visual. CONFIRMAR_CITAS-044 sustituye el nombre Citafirme por EnRuta (nombre e iconos); aquí se mantiene lo demás.
+// El nombre y los iconos nuevos se comprueban en tests/enruta-044.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -9,21 +10,21 @@ const html = await read("index.html");
 const manifest = JSON.parse(await read("manifest.webmanifest"));
 const styles = (await Promise.all(["app.css", "agenda.css", "admin-directory.css", "tool-categories.css"].map(read))).join("\n");
 
-test("043 C: nombre Citafirme en título, cabecera, error de arranque, manifiesto y aviso", async () => {
-  assert.match(html, /<title>Citafirme · Acceso de equipo<\/title>/);
-  assert.match(html, /<h1>Citafirme<span id="runningBuild"/);
-  assert.match(html, /No se pudo cargar o inicializar Citafirme\./);
-  assert.match(html, /<meta name="apple-mobile-web-app-title" content="Citafirme">/);
-  assert.equal(manifest.name, "Citafirme");
-  assert.equal(manifest.short_name, "Citafirme");
-  assert.match(await read("push-sw.js"), /showNotification\("Citafirme"/);
+test("043 C (044: EnRuta): nombre en título, cabecera, error de arranque, manifiesto y aviso", async () => {
+  assert.match(html, /<title>EnRuta · Acceso de equipo<\/title>/);
+  assert.match(html, /<h1>EnRuta<span id="runningBuild"/);
+  assert.match(html, /No se pudo cargar o inicializar EnRuta\./);
+  assert.match(html, /<meta name="apple-mobile-web-app-title" content="EnRuta">/);
+  assert.equal(manifest.name, "EnRuta");
+  assert.equal(manifest.short_name, "EnRuta");
+  assert.match(await read("push-sw.js"), /showNotification\("EnRuta"/);
   // Lo técnico no cambia: misma dirección de la app instalada.
   assert.equal(manifest.start_url, "/Confirmar-cita-v2/");
   assert.equal(manifest.scope, "/Confirmar-cita-v2/");
-  assert.match(html, />Citafirme<\/button>[\s\S]*>Wifi Connect<\/button>/);
-  assert.match(html, /AGENDA PERSONAL<\/p><h2>Citafirme<\/h2>/);
+  assert.match(html, />EnRuta<\/button>[\s\S]*>Wifi Connect<\/button>/);
+  assert.match(html, /AGENDA PERSONAL<\/p><h2>EnRuta<\/h2>/);
   assert.doesNotMatch(html, /Confirmar Citas|Verisure/i);
-  assert.match(await read("issues-ui.mjs"), /\["cc", "Nuevo reporte de Citafirme"\]/);
+  assert.match(await read("issues-ui.mjs"), /\["cc", "Nuevo reporte de EnRuta"\]/);
 });
 
 test("043 C: lo que va al cliente y el texto del push del servidor no cambian", async () => {
@@ -44,22 +45,7 @@ async function pngSize(file) {
   return [data.readUInt32BE(16), data.readUInt32BE(20)];
 }
 
-test("043 C: iconos válidos desde los SVG (favicon, 192/512, maskable, apple-touch y cabecera)", async () => {
-  assert.deepEqual(manifest.icons.map(icon => icon.purpose + " " + icon.sizes),
-    ["any 192x192", "any 512x512", "maskable 192x192", "maskable 512x512"]);
-  for (const icon of manifest.icons) {
-    const file = icon.src.replace("/Confirmar-cita-v2/", "");
-    assert.match(file, /^icons\/citafirme-/);
-    assert.deepEqual(await pngSize(file), icon.sizes.split("x").map(Number));
-  }
-  assert.deepEqual(await pngSize("icons/citafirme-apple-touch.png"), [180, 180]);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\.\/icons\/citafirme-icono\.svg\?v=/);
-  assert.match(html, /rel="apple-touch-icon" href="\.\/icons\/citafirme-apple-touch\.png\?v=/);
-  assert.match(html, /<img class="brand-logo" src="\.\/icons\/citafirme-marca-sobre-oscuro\.svg\?v=[a-z0-9]+" alt="Citafirme" width="210" height="74">/);
-  for (const file of ["icons/citafirme-icono.svg", "icons/citafirme-marca-sobre-oscuro.svg"]) {
-    assert.match(await read(file), /<svg[^>]+aria-label="Citafirme"/);
-  }
-});
+// Los iconos válidos (192, 512, maskable y apple-touch) se comprueban ahora en tests/enruta-044.test.mjs.
 
 test("043 C: sin restos de la identidad anterior en los elementos de marca", async () => {
   for (const [name, source] of [["index.html", html], ["manifest", JSON.stringify(manifest)], ["css", styles],

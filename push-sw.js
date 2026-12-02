@@ -1,4 +1,4 @@
-// Versión 2 (CONFIRMAR_CITAS-043): nombre e icono Citafirme. Cambiar este número al cambiar el archivo.
+// Versión 3 (CONFIRMAR_CITAS-044): nombre e icono EnRuta. Cambiar este número al cambiar el archivo.
 // CONFIRMAR_CITAS-041: service worker mínimo de avisos. Solo recibe el aviso y abre la app. No guarda
 // nada en caché ni intercepta peticiones. Su ámbito es la carpeta de Confirmar Citas: las demás páginas
 // del mismo origen (github.io de la cuenta) quedan fuera y no se leen ni se enfocan.
@@ -21,12 +21,12 @@ async function onPush(event) {
   for (const client of visible) client.postMessage({ type: "cc-report-push" });
   // Con la app a la vista manda el aviso de dentro de la app: no se duplica.
   if (visible.length && !mustAlwaysShow()) return;
-  await self.registration.showNotification("Citafirme", {
+  await self.registration.showNotification("EnRuta", {
     body,
     tag: body === TEXTS[0] ? "cc-report-wifi" : "cc-report-cc",
     renotify: true,
     lang: "es",
-    icon: "./icons/citafirme-192.png",
+    icon: "./icons/enruta-192.png",
   });
 }
 
