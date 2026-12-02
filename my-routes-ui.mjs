@@ -1,8 +1,9 @@
-import { editableAddress } from "./my-routes-address.mjs?v=3routes35";
-import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes35";
-import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes35";
-import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes35";
-import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes35";
+import { editableAddress } from "./my-routes-address.mjs?v=3routes36";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes36";
+import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes36";
+import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes36";
+import { parseToaRoute, toaPasteAllowed, toaSummary } from "./toa-import.mjs?v=3routes36";
+import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes36";
 
 // CONFIRMAR_CITAS-027: ubicación de una corrección (calle tal como se escribe, con su tipo de vía), o null si
 // tiene caracteres que no se pueden enviar. Mismas reglas que «Editar» y que el servidor.
@@ -17,7 +18,7 @@ export function correctedLocation(base, street, number, municipality) {
   } catch { return null; }
 }
 
-export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities, provider = null, autocomplete = null, preferencesStore = null, homeConsent = null, now = () => new Date(), confirmAction = null, savedDays = null, autoCalculation = false, autoStorage = null,
+export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities, readClipboard = null, pendingToa = null, provider = null, autocomplete = null, preferencesStore = null, homeConsent = null, now = () => new Date(), confirmAction = null, savedDays = null, autoCalculation = false, autoStorage = null,
   timers = { set: (task, ms) => setTimeout(task, ms), clear: id => clearTimeout(id) } }) {
   const settings = preferencesStore;
   const find = id => panel.querySelector("#" + id);
@@ -165,6 +166,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
   // tramos de esas actividades y los que sigan sin calcular. Sin ella, toda la ruta.
   async function calculate(correction = null) {
     if (!provider?.manual || stopped || pilotBusy) return;
+    if (toaDays.has(date.value)) { if (calcNotice) calcNotice.textContent = toaNoCalcText; return; }
     const left = waitLeft();
     if (left > 0) { showWaitNotice(waitMessage(left)); return; }
     autoNotices.delete(date.value);
@@ -293,6 +295,89 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
   const activityEdits = new Map();
   // CONFIRMAR_CITAS-031: tramos ya calculados por fecha (los de hoy y mañana, además, en la base).
   const days = new Map();
+  // CONFIRMAR_CITAS-046: ruta cargada de TOA por fecha (solo en memoria; se pierde al recargar o cerrar sesión).
+  const toaDays = new Map();
+  const toaNoCalcText = "Ruta cargada de TOA: los desplazamientos no se calculan. Usa «Abrir en Google Maps» en cada cita.";
+  const toaButton = find("myRoutesPasteToa");
+  const toaBox = find("myRoutesToaBox");
+  const toaText = find("myRoutesToaText");
+  const toaNotice = find("myRoutesToaNotice");
+  const toaLoad = find("myRoutesToaLoad");
+  const toaCancel = find("myRoutesToaCancel");
+  const toaDrop = find("myRoutesToaDrop");
+  function toaAllowed() {
+    const actor = getActor();
+    return actor?.role === "technician" && toaPasteAllowed(actor.code);
+  }
+  function toaShow() {
+    const allowed = toaAllowed();
+    if (toaButton) toaButton.hidden = !allowed;
+    if (!allowed) { toaDays.clear(); if (toaBox) toaBox.hidden = true; }
+    if (toaDrop) toaDrop.hidden = !allowed || !toaDays.has(date.value);
+  }
+  function toaMessage(text) { if (toaNotice) toaNotice.textContent = text; }
+  function toaClose() {
+    if (toaBox) toaBox.hidden = true;
+    if (toaText) toaText.value = "";
+    toaMessage("");
+  }
+  // Carga la ruta (ya validada) en el día indicado y la pinta. Nunca guarda nada en la base de datos.
+  function toaApply(route) {
+    if (!toaAllowed()) return false;
+    const day = route.date || date.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day || "")) return false;
+    toaDays.set(day, route.rows);
+    date.value = day;
+    toaClose();
+    toaShow();
+    openRoute(day);
+    return true;
+  }
+  function toaFromText(text) {
+    if (!toaAllowed()) return false;
+    let route;
+    try { route = parseToaRoute(text); }
+    catch (error) {
+      if (toaBox) toaBox.hidden = false;
+      toaMessage(error.message);
+      return false;
+    }
+    return toaApply(route);
+  }
+  async function toaPaste() {
+    if (!toaAllowed()) return;
+    toaMessage("");
+    let text = "";
+    try { text = readClipboard ? await readClipboard() : ""; } catch { text = ""; }
+    if (!toaAllowed()) return;
+    if (typeof text === "string" && text.trim()) { toaFromText(text); return; }
+    // El navegador no deja leer el portapapeles (o está vacío): cuadro para pegar a mano.
+    if (toaBox) toaBox.hidden = false;
+    toaMessage("No se pudo leer el portapapeles. Pega aquí la ruta copiada y pulsa «Cargar ruta».");
+    toaText?.focus();
+  }
+  toaButton?.addEventListener("click", () => void toaPaste());
+  toaLoad?.addEventListener("click", () => { toaFromText(toaText?.value ?? ""); });
+  toaCancel?.addEventListener("click", toaClose);
+  toaDrop?.addEventListener("click", () => {
+    toaDays.delete(date.value);
+    toaShow();
+    openRoute(date.value);
+  });
+  // Enlace «Enviar a EnRuta» del script: la ruta llega en el fragmento (#toa=…), que app.js ya ha borrado de la
+  // dirección; aquí solo se acepta tras confirmar y solo para un técnico de la lista.
+  let toaPendingHandled = false;
+  function toaOffer() {
+    if (toaPendingHandled || !pendingToa || !toaAllowed()) return;
+    toaPendingHandled = true;
+    const text = pendingToa();
+    if (!text) return;
+    let route;
+    try { route = parseToaRoute(text); } catch { notice.textContent = "El enlace de TOA no traía una ruta válida."; return; }
+    if (confirmAction && !confirmAction("¿Cargar en Mis rutas la ruta de TOA (" + toaSummary(route) + ")?")) return;
+    if (view.hidden) tab.click();
+    toaApply(route);
+  }
   function dayEntry(day) {
     if (!days.has(day)) days.set(day, { records: new Map(), stored: false });
     return days.get(day);
@@ -367,6 +452,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
       owner = id;
     }
     tab.parentElement.hidden = !id;
+    toaShow();
   }
   function add(parent, tag, content) {
     const node = panel.ownerDocument.createElement(tag);
@@ -470,7 +556,8 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
   // CONFIRMAR_CITAS-035: lo común entre pintar la ruta (`refresh`) y el cálculo automático (`runAuto`).
   // Devuelve null si `alive` deja de cumplirse (cambio de usuario o de pantalla).
   async function prepareRoute(actorId, selectedDate, preferences, alive) {
-    const { appointments, ignored } = await loadActivities(selectedDate);
+    const toa = toaDays.get(selectedDate);
+    const { appointments, ignored } = toa ? { appointments: [], ignored: toa } : await loadActivities(selectedDate);
     if (!alive()) return null;
     const edits = activityEdits.get(selectedDate) ?? new Map();
     const activities = combineActivities(appointments, ignored, preferences, edits);
@@ -490,8 +577,9 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
     const key = leg => JSON.stringify([leg.from.key, leg.to.key, leg.from.address, leg.to.address]);
     let positions = new Map(canonical.map((leg, index) => [key(leg), index]));
     const eligible = leg => leg.from.key && leg.to.key && leg.from.address && leg.to.address;
-    const canEstimate = !provider?.manual || legs.some(leg => eligible(leg) && positions.has(key(leg)));
-    const estimatesProvider = provider;
+    // CONFIRMAR_CITAS-046: una ruta cargada de TOA no coincide con la agenda del servidor: no se calcula.
+    const canEstimate = !toa && (!provider?.manual || legs.some(leg => eligible(leg) && positions.has(key(leg))));
+    const estimatesProvider = toa ? null : provider;
     // CONFIRMAR_CITAS-022: the saved home always takes part (`useHome: true` keeps the v13 function working).
     const useHome = Boolean(preferences.home);
     // CONFIRMAR_CITAS-031: lo ya calculado se muestra sin consultar nada ni gastar créditos.
@@ -561,7 +649,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         await savedDays.save(selectedDate, keep);
       }
     }
-    return { activities, outside, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
+    return { toa: Boolean(toa), activities, outside, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
       key, edited, shownRecord, requested, ask, estimate, store, positions: () => positions };
   }
 
@@ -579,7 +667,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
       if (!selectedDate) { notice.textContent = "Selecciona una fecha."; return; }
       const plan = await prepareRoute(actorId, selectedDate, preferences, current);
       if (!plan) return;
-      const { activities, outside, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
+      const { toa, activities, outside, edits, legs, canEstimate, estimatesProvider, journey, entry, signatures, savable,
         key, edited, shownRecord } = plan;
       const onWait = seconds => { if (technicianId() === actorId) startWait(seconds); };
       let batch = null;
@@ -613,6 +701,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
       };
       // Why a leg has no time or distance, in the technician's words.
       function whyUnavailable(leg) {
+        if (toa) return "ruta cargada de TOA: sin cálculo de desplazamientos";
         const detail = detailText[detailOf(leg)];
         if (detail) return (/^Geoapify/.test(detail) ? detail : detail.charAt(0).toLowerCase() + detail.slice(1)).replace(/\.$/, "");
         const reason = reasonText[reasonOf(leg)];
@@ -984,6 +1073,12 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         link.rel = "noopener noreferrer";
       }
 
+      if (toa) {
+        const banner = add(list, "p", "Ruta cargada de TOA (" + activities.length + " actividades). Solo está en este dispositivo y se pierde al recargar. Los desplazamientos no se calculan; cada cita con dirección tiene su botón de Google Maps.");
+        banner.className = "notice";
+        banner.setAttribute("role", "status");
+      }
+      toaShow();
       if (activities.length) renderSummary();
       let legIndex = 0;
       for (const [index, activity] of activities.entries()) {
@@ -1159,5 +1254,5 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
     sync();
     return technicianId() ? requestAuto(day) : Promise.resolve();
   }
-  return { sync, imported, reset() { provider?.clear?.(); settings.clear(); activityEdits.clear(); days.clear(); resetAuto(); owner = null; close(); tab.parentElement.hidden = true; } };
+  return { sync, imported, toaOffer, reset() { provider?.clear?.(); settings.clear(); activityEdits.clear(); days.clear(); toaDays.clear(); toaClose(); resetAuto(); owner = null; close(); tab.parentElement.hidden = true; } };
 }

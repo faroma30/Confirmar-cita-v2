@@ -4,25 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e5e6f">
-  <meta name="app-build" content="3routes35">
+  <meta name="app-build" content="3routes36">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://qbjydrltoxysydujtyns.supabase.co; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
   <title>EnRuta · Acceso de equipo</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3routes35">
-  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes35">
-  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes35">
+  <link rel="manifest" href="./manifest.webmanifest?v=3routes36">
+  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes36">
+  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes36">
   <meta name="apple-mobile-web-app-title" content="EnRuta">
-  <link rel="stylesheet" href="./app.css?v=3routes35">
-  <link rel="stylesheet" href="./agenda.css?v=3routes35">
-  <link rel="stylesheet" href="./admin-directory.css?v=3routes35">
-  <link rel="stylesheet" href="./tool-categories.css?v=3routes35">
+  <link rel="stylesheet" href="./app.css?v=3routes36">
+  <link rel="stylesheet" href="./agenda.css?v=3routes36">
+  <link rel="stylesheet" href="./admin-directory.css?v=3routes36">
+  <link rel="stylesheet" href="./tool-categories.css?v=3routes36">
 </head>
 <body>
   <main class="shell">
     <header class="header hero">
       <button id="reportError" class="hero-report hidden" type="button" aria-label="Reportar error" title="Reportar error"><span aria-hidden="true">⚠</span><span class="report-label">Reportar error</span><span id="reportUnreadBadge" class="report-badge hidden" aria-label="Respuestas nuevas"></span></button>
       <div class="hero-inner">
-        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes35" alt="EnRuta" width="210" height="74">
+        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes36" alt="EnRuta" width="210" height="74">
         <h1>EnRuta<span id="runningBuild" class="running-build"></span></h1>
       </div>
       <div class="hero-actions">
@@ -160,6 +160,18 @@
         <div id="adminRouteFilters" class="visit-filters" role="group" aria-label="Filtrar citas"></div>
         <div id="adminRouteList" class="appointment-list"></div>
       </section>
+      <dialog id="adminLocationsDialog" class="app-dialog" aria-labelledby="adminLocationsTitle">
+        <h2 id="adminLocationsTitle">Direcciones del técnico</h2>
+        <p class="fine">Direcciones privadas del técnico: solo las ve el Administrador. El técnico ve los cambios al abrir Mis rutas. Se escriben a mano (el buscador de calles es del propio técnico).</p>
+        <p id="adminLocationsNotice" class="muted" role="status"></p>
+        <form id="adminLocationsForm" class="dialog-form" hidden>
+          <div id="adminLocationsFields"></div>
+          <div class="dialog-actions">
+            <button id="adminLocationsClose" class="button secondary" type="button">Cerrar</button>
+            <button id="adminLocationsSave" class="button primary" type="submit">Guardar direcciones</button>
+          </div>
+        </form>
+      </dialog>
       <dialog id="adminRouteDetail" class="app-dialog" aria-labelledby="adminRouteDetailTitle">
         <h2 id="adminRouteDetailTitle">Instalación</h2>
         <div id="adminRouteCurrent"></div>
@@ -193,6 +205,17 @@
               <button id="myRoutesOpenSettings" class="button secondary" type="button" aria-controls="myRoutesSettingsPanel"><span aria-hidden="true">⚙️</span> Ajustes</button>
             </div>
             <div class="agenda-controls"><label for="myRoutesDate">Fecha de la ruta</label><input id="myRoutesDate" type="date"></div>
+            <div class="agenda-controls">
+              <button id="myRoutesPasteToa" class="button secondary" type="button" hidden>Pegar ruta de TOA</button>
+              <button id="myRoutesToaDrop" class="button secondary" type="button" hidden>Quitar la ruta de TOA</button>
+            </div>
+            <div id="myRoutesToaBox" class="subpanel" hidden>
+              <label for="myRoutesToaText">Ruta de TOA copiada con el script</label>
+              <textarea id="myRoutesToaText" rows="5" maxlength="120000" autocomplete="off" spellcheck="false"></textarea>
+              <p id="myRoutesToaNotice" class="muted" role="status"></p>
+              <button id="myRoutesToaLoad" class="button primary" type="button">Cargar ruta</button>
+              <button id="myRoutesToaCancel" class="button secondary" type="button">Cancelar</button>
+            </div>
             <p>Al abrir Google Maps se comparte con él la dirección de esa cita.</p>
             <p id="myRoutesNotice" class="muted" role="status"></p>
             <div id="myRoutesPilotControls" class="agenda-controls" hidden>
@@ -406,8 +429,8 @@
       </dialog>
     </section>
   </main>
-  <script src="./config.js?v=3routes35"></script>
-  <script src="./startup-status.js?v=3routes35"></script>
-  <script type="module" src="./app.js?v=3routes35"></script>
+  <script src="./config.js?v=3routes36"></script>
+  <script src="./startup-status.js?v=3routes36"></script>
+  <script type="module" src="./app.js?v=3routes36"></script>
 </body>
 </html>

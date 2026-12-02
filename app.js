@@ -1,26 +1,59 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes35";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes35";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes36";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes36";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes35";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes35";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes35";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes35";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes35";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes35";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes35";
-import { createPushUI } from "./push-ui.mjs?v=3routes35";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes35";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes35";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes35";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes35";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes35";
-import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes35";
-import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes35";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes35";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes35";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes35";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes36";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes36";
+import { decodeToaFragment, toaPasteAllowed } from "./toa-import.mjs?v=3routes36";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes36";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes36";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes36";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes36";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes36";
+import { createPushUI } from "./push-ui.mjs?v=3routes36";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes36";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes36";
+import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes36";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes36";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes36";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes36";
+import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes36";
+import { cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes36";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes36";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes36";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes36";
 
 const $ = (id) => document.getElementById(id);
+// CONFIRMAR_CITAS-046: «Enviar a EnRuta» del script de TOA abre la app con la ruta en el fragmento (#toa=…).
+// Se lee UNA vez, se borra de la dirección y del historial de la pestaña al instante y solo se guarda en memoria
+// (15 minutos como máximo). El fragmento nunca viaja a ningún servidor.
+let pendingToaText = null;
+let pendingToaUntil = 0;
+try {
+  const text = decodeToaFragment(window.location.hash);
+  if (window.location.hash.startsWith("#toa=")) {
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }
+  if (text) { pendingToaText = text; pendingToaUntil = Date.now() + 15 * 60 * 1000; }
+} catch { /* Sin ruta pendiente. */ }
+const takePendingToa = () => {
+  const text = Date.now() < pendingToaUntil ? pendingToaText : null;
+  pendingToaText = null;
+  return text;
+};
+// El código de matrícula no está en el perfil del servidor: solo se recuerda, en este dispositivo y para esta
+// cuenta, que el último inicio de sesión se hizo con un código de la lista de «Pegar ruta de TOA».
+const toaCodeKey = (userId) => `cc-v2-toa-code-${userId}`;
+function rememberToaCode(userId, loginId) {
+  if (!userId) return;
+  try {
+    if (toaPasteAllowed(loginId)) window.localStorage.setItem(toaCodeKey(userId), String(loginId).trim().replace(/[\s-]+/g, "").toUpperCase());
+    else window.localStorage.removeItem(toaCodeKey(userId));
+  } catch { /* Sin almacenamiento: el botón simplemente no aparece. */ }
+}
+function readToaCode(userId) {
+  if (!userId) return "";
+  try { return window.localStorage.getItem(toaCodeKey(userId)) ?? ""; } catch { return ""; }
+}
 // Keep the existing V2 workspace DOM intact while switching the two top-level tools.
 const confirmarToolContent = $("confirmarToolContent");
 for (const child of [...$("workspace").children]) {
@@ -69,7 +102,7 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes35";
+const APP_BUILD = "3routes36";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -204,6 +237,11 @@ const pushUI = createPushUI({
   openInbox: () => $("reportError").click(), refreshReports: () => { void issuesUI.refreshIndicator(); },
 });
 const adminRoutesUI = createAdminRoutesUI({
+  $, rpc: (name, args) => supabase.rpc(name, args),
+  getProfile: () => activeProfile, getUser: () => activeUser, notify,
+});
+// CONFIRMAR_CITAS-046: direcciones guardadas de un técnico, solo para el Administrador.
+const adminLocationsUI = createAdminLocationsUI({
   $, rpc: (name, args) => supabase.rpc(name, args),
   getProfile: () => activeProfile, getUser: () => activeUser, notify,
 });
@@ -433,7 +471,7 @@ async function routeSession({ preserveWorkspace = false } = {}) {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   diagnostic.getSessionMs = performance.now() - sessionReadStartedAt;
   if (sessionError) {
-    issuesUI.reset(); adminRoutesUI.reset();
+    issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset();
     finishStartup();
     notify("La sesión no está disponible. Vuelve a iniciar sesión.", "error");
     setVisible("authPanel", true);
@@ -445,7 +483,7 @@ async function routeSession({ preserveWorkspace = false } = {}) {
     void pushUI.dropLocal();
     clearCancellationDraft();
     disposeWifiAccess(previousUserId, { clearChoice: true });
-    issuesUI.reset(); adminRoutesUI.reset();
+    issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset();
     selectedAdminView = "management";
     if (previousUserId) masterNavigation.clear(previousUserId);
     activeUser = null;
@@ -466,7 +504,7 @@ async function routeSession({ preserveWorkspace = false } = {}) {
   diagnostic.getUserMs = performance.now() - identityCheckStartedAt;
   if (userError || !verifiedUser?.user || verifiedUser.user.id !== session.user.id) {
     disposeWifiAccess(previousUserId, { clearChoice: true });
-    issuesUI.reset(); adminRoutesUI.reset();
+    issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset();
     if (userError && (userError.name === "AuthRetryableFetchError" || userError.status === 0 || navigator.onLine === false)) {
       finishStartup();
       setVisible("startupError", true);
@@ -486,7 +524,7 @@ async function routeSession({ preserveWorkspace = false } = {}) {
   if (previousUserId && previousUserId !== verifiedUser.user.id) {
     clearCancellationDraft();
     disposeWifiAccess(previousUserId, { clearChoice: true });
-    issuesUI.reset(); adminRoutesUI.reset();
+    issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset();
     masterNavigation.clear(previousUserId);
     clearRolePanelResults();
     initializedWorkspaceUserId = null;
@@ -1018,6 +1056,7 @@ async function selectAppointmentDate(date) {
 
 function renderAppointments() {
   myRoutes?.sync();
+  myRoutes?.toaOffer();
   renderAgendaDateNavigation();
   const rows = [...currentAppointments].sort((a, b) => String(a.scheduled_time).localeCompare(String(b.scheduled_time)));
   const next = rows.find((row) => row.status === "pending" && !(row.issues ?? []).length && !row.source_missing && !row.contacted_at);
@@ -1848,6 +1887,10 @@ function renderAdminAccounts() {
         });
       }
     }
+    // CONFIRMAR_CITAS-046: solo el Administrador ve y edita las direcciones de un técnico (esta lista es solo suya).
+    if (profile.role === "technician" && activeProfile?.role === "admin") {
+      actions.push({ label: "Direcciones", run: () => adminLocationsUI.open(profile) });
+    }
     if (profile.role === "technician" && profile.status !== "disabled") {
       for (const team of teamsForActor.filter((item) => item.active)) {
         const membership = memberships.find((item) => item.team_id === team.id);
@@ -2060,7 +2103,7 @@ async function createAccount(formData, role, teamIds) {
 }
 
 const myRoutesActor = () => activeProfile?.status === "active" && !activeProfile.must_change_password
-  ? { id: activeUser?.id, role: activeProfile.role } : null;
+  ? { id: activeUser?.id, role: activeProfile.role, code: activeProfile.role === "technician" ? readToaCode(activeUser?.id) : "" } : null;
 
 const myRoutesGeoapify = config.myRoutesGeoapifyEnabled === true
   ? { invoke: (...args) => supabase.functions.invoke(...args), getActor: myRoutesActor }
@@ -2076,6 +2119,9 @@ const myRoutes = mountMyRoutes({
   // CONFIRMAR_CITAS-035: cálculo automático de hoy y mañana, un intento por día y versión de la agenda.
   autoCalculation: true,
   autoStorage: (() => { try { return window.localStorage; } catch { return null; } })(),
+  // CONFIRMAR_CITAS-046: «Pegar ruta de TOA» (solo técnicos de la lista de toa-import.mjs).
+  readClipboard: () => navigator.clipboard?.readText ? navigator.clipboard.readText() : Promise.resolve(""),
+  pendingToa: takePendingToa,
   confirmAction: message => window.confirm(message),
   preferencesStore: createRpcRouteLocations({ rpc: (...args) => supabase.rpc(...args), getActor: myRoutesActor }),
   // CONFIRMAR_CITAS-031: cálculo de hoy y mañana guardado por técnico (sin la migración, no hace nada).
@@ -2095,7 +2141,7 @@ const myRoutes = mountMyRoutes({
 });
 
 function bindEvents() {
-  issuesUI.bind(); adminRoutesUI.bind(); pushUI.bind();
+  issuesUI.bind(); adminRoutesUI.bind(); adminLocationsUI.bind(); pushUI.bind();
   $("adminManagementTab").addEventListener("click", () => setAdminView("management"));
   $("adminRoutesTab").addEventListener("click", () => setAdminView("routes"));
   $("loginForm").addEventListener("submit", async (event) => {
@@ -2121,6 +2167,7 @@ function bindEvents() {
     }
     attempt.sessionInstallStartedAt = performance.now();
     const { error: sessionError } = await supabase.auth.setSession(data.session);
+    if (!sessionError) rememberToaCode(data.session?.user?.id, employeeId);
     attempt.sessionInstallMs = performance.now() - attempt.sessionInstallStartedAt;
     delete attempt.sessionInstallStartedAt;
     if (sessionError) {
@@ -2199,7 +2246,7 @@ function bindEvents() {
   $("signOut").addEventListener("click", async () => {
     disposeWifiAccess(activeUser?.id, { clearChoice: true });
     hideWorkspacePanels();
-    issuesUI.reset(); adminRoutesUI.reset();
+    issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset();
     clearRolePanelResults();
     setVisible("startupStatus", true);
     // La baja del aviso necesita la sesión todavía abierta.
@@ -2421,7 +2468,7 @@ async function start() {
         clearCancellationDraft();
         $("cancelAppointmentDialog").close();
         try { sessionStorage.removeItem(workspaceResumeKey); } catch { /* Storage is optional. */ }
-        issuesUI.reset(); adminRoutesUI.reset();
+        issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset();
         if (activeUser?.id) masterNavigation.clear(activeUser.id);
         activeUser = null;
         activeProfile = null;

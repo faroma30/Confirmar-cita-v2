@@ -40,6 +40,7 @@ jobs:
             agenda.css
             admin-directory.css
             tool-categories.css
+            admin-locations-ui.mjs
             admin-routes-ui.mjs
             admin-wifi-ocr-source.mjs
             agenda-parity.mjs
@@ -64,6 +65,7 @@ jobs:
             push-ui.mjs
             release-update.mjs
             settings-navigation.mjs
+            toa-import.mjs
             wifi-ocr-report-submit.mjs
             wifi-ocr-report.mjs
             icons
