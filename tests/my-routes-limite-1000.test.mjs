@@ -122,7 +122,7 @@ test("criterio 1: hasta 200 consultas de ruta en 24 h; la 201.ª se rechaza con 
   assert.equal(await db.begin("autocomplete"), true, "lo que no es ruta sigue dentro de los créditos");
   const v = await view(db);
   assert.equal(v.cause, "routes_limit");
-  assert.equal(v.message, "Tope diario alcanzado: 200/200 consultas de ruta en las últimas 24 h. Vuelve a intentarlo más tarde.");
+  assert.equal(v.message, "Tope diario alcanzado: 200/200 consultas de ruta en las últimas 24 h. Límite diario alcanzado: vuelve a intentarlo mañana.");
   db.clock = T0 + 24 * H + 1000; // sale de la ventana la primera consulta
   assert.equal((await ensurePilotRenewed(db.backend, { now: () => db.clock })).renewed, true);
   assert.equal(await db.begin(), true, "ventana móvil y renovación diaria iguales");
@@ -141,7 +141,7 @@ test("criterio 1: hasta 1.000 créditos en 24 h; no se pasa y el motivo es el de
   const v = await view(db);
   assert.equal(v.canCalculate, false);
   assert.equal(v.cause, "credits_limit");
-  assert.equal(v.message, "Tope diario alcanzado: 1000/1000 créditos en las últimas 24 h. Vuelve a intentarlo más tarde.");
+  assert.equal(v.message, "Tope diario alcanzado: 1000/1000 créditos en las últimas 24 h. Límite diario alcanzado: vuelve a intentarlo mañana.");
 });
 
 test("criterio 1: el tope de seguridad de 2.500 créditos no se puede superar", () => {

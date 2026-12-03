@@ -1,27 +1,27 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes38";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes38";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes39";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes39";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes38";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes38";
-import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaSummary } from "./toa-import.mjs?v=3routes38";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes38";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes38";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes38";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes38";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes38";
-import { createPushUI } from "./push-ui.mjs?v=3routes38";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes38";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes38";
-import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes38";
-import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes38";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes38";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes38";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes38";
-import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes38";
-import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes38";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes38";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes38";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes38";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes39";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes39";
+import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaSummary } from "./toa-import.mjs?v=3routes39";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes39";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes39";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes39";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes39";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes39";
+import { createPushUI } from "./push-ui.mjs?v=3routes39";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes39";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes39";
+import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes39";
+import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes39";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes39";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes39";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes39";
+import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes39";
+import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes39";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes39";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes39";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes39";
 
 const $ = (id) => document.getElementById(id);
 // CONFIRMAR_CITAS-046/049: «Enviar a EnRuta» del script de TOA abre la app con la ruta en el fragmento (#toa=…).
@@ -103,7 +103,7 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes38";
+const APP_BUILD = "3routes39";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -518,7 +518,7 @@ async function routeSession({ preserveWorkspace = false } = {}) {
   if (userError || !verifiedUser?.user || verifiedUser.user.id !== session.user.id) {
     disposeWifiAccess(previousUserId, { clearChoice: true });
     issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset(); staffRoutesUI.reset();
-    if (userError && (userError.name === "AuthRetryableFetchError" || userError.status === 0 || navigator.onLine === false)) {
+    if (userError && (userError.name === "AuthRetryableFetchError" || userError.status === 0 || userError.status >= 500 || navigator.onLine === false)) {
       finishStartup();
       setVisible("startupError", true);
       return;
@@ -1533,6 +1533,8 @@ async function saveOracleText() {
     return;
   }
   await saveParsedAgenda(parsed, () => { if ($("oracleText").value === text) $("oracleText").value = ""; });
+  // CONFIRMAR_CITAS-054: tras «TOA · Texto» se cierra el cuadro y se lleva la pantalla a la agenda importada.
+  if (toaImportAllowed() && $("oracleText").value === "") { setVisible("manualImport", false); showImportedAgenda(); }
 }
 
 // Guarda lo leído (de Oracle o del script de TOA) por el mismo camino: misma función atómica de agenda y mismas reglas.
@@ -1585,18 +1587,25 @@ async function saveParsedAgenda(parsed, afterSaved) {
   }
 }
 
-// CONFIRMAR_CITAS-049: «TOA · Texto» (el importador de Oracle de siempre) y «TOA · Script» (JSON del script de TOA),
+// CONFIRMAR_CITAS-049/054: «TOA · Texto» (el importador de Oracle de siempre) y «TOA · Script» (JSON del script de TOA),
 // solo para los códigos de la lista de toa-import.mjs. El resto de usuarios sigue viendo «Importar desde Oracle».
+// Desde el 054 se importa DIRECTAMENTE (sin resumen ni «Importar») y, en el iPhone, no se lee el portapapeles (iOS
+// enseña el globo «Pegar/Buscar» y no devuelve nada): se abre el cuadro grande para «Mantener pulsado → Pegar».
 const toaImportAllowed = () => activeProfile?.role === "technician" && toaPasteAllowed(readToaCode(activeUser?.id));
-let toaScriptRoute = null;
+const isIos = () => /iP(?:hone|ad|od)/.test(navigator.userAgent ?? "")
+  || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let toaScriptRoute = null; // ruta leída SIN fecha, a la espera de que el técnico elija el día
 function toaScriptClose() {
   toaScriptRoute = null;
   $("toaScriptText").value = "";
   $("toaScriptSummary").textContent = "";
+  $("toaScriptIntro").textContent = toaScriptPasteHelp;
+  setVisible("toaScriptDayBox", false);
   setVisible("toaScriptImport", false);
   setVisible("toaScriptLoad", true);
   setVisible("toaScriptBox", false);
 }
+const toaScriptPasteHelp = "Mantén pulsado en el cuadro y elige «Pegar»: la ruta del script de TOA se importa sola al pegarla.";
 function syncToaButtons() {
   const allowed = toaImportAllowed();
   setVisible("importClipboard", !allowed);
@@ -1604,27 +1613,44 @@ function syncToaButtons() {
   setVisible("importToaScript", allowed);
   if (!allowed && toaScriptRoute !== null) toaScriptClose();
 }
+// Lleva la pantalla al principio de la agenda del día importado, con el aviso «Importación guardada» a la vista.
+function showImportedAgenda() {
+  try { ($("appointmentDateTitle") ?? $("appointmentNotice")).scrollIntoView({ block: "start" }); } catch { /* Sin scroll. */ }
+}
+// Abre el cuadro grande de pegado del script con el foco puesto (sin tocar el portapapeles) y a la vista.
+function toaScriptOpenPaste(message = "") {
+  toaScriptRoute = null;
+  $("toaScriptIntro").textContent = toaScriptPasteHelp;
+  $("toaScriptSummary").textContent = message;
+  setVisible("toaScriptDayBox", false);
+  setVisible("toaScriptImport", false);
+  setVisible("toaScriptLoad", true);
+  setVisible("toaScriptBox", true);
+  $("toaScriptText").focus();
+  try { $("toaScriptBox").scrollIntoView({ block: "center" }); } catch { /* Sin scroll. */ }
+}
+// Lee la ruta y la importa al momento. Sin fecha en la ruta no se importa a ciegas: el técnico elige el día.
 function toaScriptLoad(text) {
   if (!toaImportAllowed()) return false;
   let route;
   try { route = parseToaRoute(text); }
   catch (error) {
-    toaScriptRoute = null;
-    $("toaScriptSummary").textContent = error.message;
-    setVisible("toaScriptImport", false);
-    setVisible("toaScriptLoad", true);
-    setVisible("toaScriptBox", true);
+    toaScriptOpenPaste(error.message);
     return false;
   }
+  if (route.date) { void saveToaScript(route); return true; }
   toaScriptRoute = route;
-  $("toaScriptSummary").textContent = `${toaSummary(route)}. ¿Importar a la agenda?`;
+  $("toaScriptDay").value = appointmentDate;
+  $("toaScriptSummary").textContent = `${toaSummary(route)}. La ruta no trae fecha: elige el día y pulsa «Importar en este día».`;
+  setVisible("toaScriptDayBox", true);
   setVisible("toaScriptImport", true);
   setVisible("toaScriptLoad", false);
   setVisible("toaScriptBox", true);
+  try { $("toaScriptBox").scrollIntoView({ block: "center" }); } catch { /* Sin scroll. */ }
   return true;
 }
-// «Enviar a EnRuta» del script: la ruta llega en el fragmento (#toa=…), ya borrado de la dirección; aquí solo se
-// ofrece el resumen (hay que confirmar con «Importar»), y solo para un técnico de la lista.
+// «Enviar a EnRuta» del script: la ruta llega en el fragmento (#toa=…), ya borrado de la dirección; se importa al
+// momento, solo para un técnico de la lista.
 let toaPendingHandled = false;
 function offerPendingToa() {
   if (toaPendingHandled || !toaImportAllowed()) return;
@@ -1636,28 +1662,36 @@ function offerPendingToa() {
 async function importToaScript() {
   if (!toaImportAllowed()) return;
   let text = "";
-  try { text = await navigator.clipboard.readText(); } catch { text = ""; }
+  // En iOS no se llama a readText (globo «Pegar/Buscar»): cuadro de pegado directo.
+  if (!isIos()) { try { text = await navigator.clipboard.readText(); } catch { text = ""; } }
   if (text.trim()) { toaScriptLoad(text); return; }
-  $("toaScriptSummary").textContent = "No se pudo leer el portapapeles. Pega aquí la ruta copiada con el script y pulsa «Cargar».";
-  setVisible("toaScriptImport", false);
-  setVisible("toaScriptLoad", true);
-  setVisible("toaScriptBox", true);
-  $("toaScriptText").focus();
+  toaScriptOpenPaste();
 }
-async function saveToaScript() {
-  const route = toaScriptRoute;
+// «TOA · Texto»: en iOS, cuadro de pegado directo (el texto se importa solo al pegarlo); en el resto, como siempre.
+function importToaTextBox() {
+  if (!toaImportAllowed()) return;
+  $("oracleText").value = "";
+  $("manualImportIntro").textContent = "Mantén pulsado en el cuadro y elige «Pegar»: la agenda se importa sola al pegar el texto.";
+  setVisible("manualImport", true);
+  $("oracleText").focus();
+  try { $("manualImport").scrollIntoView({ block: "center" }); } catch { /* Sin scroll. */ }
+}
+async function saveToaScript(route = toaScriptRoute) {
   if (!route || !toaImportAllowed() || oracleImportInProgress) return;
+  const date = route.date || $("toaScriptDay").value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { appointmentNotice("Elige el día de la ruta antes de importar.", "error"); return; }
   oracleImportInProgress = true;
   try {
     if (!selectedAppointmentTeam || !appointmentTeams.some((team) => team.id === selectedAppointmentTeam)) {
       appointmentNotice("No hay un equipo autorizado para esta importación.", "error"); return;
     }
-    if (route.date && route.date !== appointmentDate) await selectAppointmentDate(route.date);
+    if (date !== appointmentDate) await selectAppointmentDate(date);
     const parsed = agendaFromActivities(route.rows, appointmentPreferences.installation_keywords);
     if (parsed.installations.length + parsed.ignored.length === 0) {
       appointmentNotice("No se detectaron actividades en la ruta de TOA.", "error"); return;
     }
     await saveParsedAgenda(parsed, toaScriptClose);
+    showImportedAgenda();
   } catch {
     oracleImportFailure("Importar agenda", {});
   } finally {
@@ -2411,10 +2445,25 @@ function bindEvents() {
     await processOracleText();
   };
   $("importClipboard").addEventListener("click", importFromClipboard);
-  $("importToaText").addEventListener("click", importFromClipboard);
+  $("importToaText").addEventListener("click", () => { if (isIos()) importToaTextBox(); else void importFromClipboard(); });
   $("importToaScript").addEventListener("click", () => void importToaScript());
   $("toaScriptLoad").addEventListener("click", () => { toaScriptLoad($("toaScriptText").value); });
   $("toaScriptImport").addEventListener("click", () => void saveToaScript());
+  // Al pegar (también con «Mantener pulsado → Pegar» del iPhone) la ruta se importa sola, sin otro botón.
+  $("toaScriptText").addEventListener("paste", (event) => {
+    const text = event.clipboardData?.getData("text") ?? "";
+    if (!text.trim() || !toaImportAllowed()) return;
+    event.preventDefault();
+    $("toaScriptText").value = text;
+    toaScriptLoad(text);
+  });
+  $("oracleText").addEventListener("paste", (event) => {
+    const text = event.clipboardData?.getData("text") ?? "";
+    if (!text.trim() || !toaImportAllowed()) return;
+    event.preventDefault();
+    $("oracleText").value = text;
+    void processOracleText();
+  });
   $("toaScriptCancel").addEventListener("click", toaScriptClose);
   $("processOracle").addEventListener("click", () => void processOracleText());
   $("pasteOracle").addEventListener("click", async () => {

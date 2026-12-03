@@ -391,9 +391,7 @@ test("todo tramo sin calcular por la dirección muestra «Corregir a mano» (inc
   for (const card of byAddress) assert.equal(buttons(card, "Corregir a mano").length, 1,
     list.map(item => texts(item).join("|")).join(" // "));
   const [form] = forms(list[0]);
-  assert.equal(form.hidden, true, "sin número: el editor se abre con el botón");
-  buttons(list[0], "Corregir a mano")[0].events.click();
-  assert.equal(form.hidden, false);
+  // CONFIRMAR_CITAS-054: «S/N» ya se busca con la calle; si la calle tampoco se encuentra, el editor sale abierto como en cualquier calle no encontrada.
   assert.deepEqual(inputs(form).map(input => input.value), ["Carrer Ficcio", ""]);
   // Domicilio no localizado: el botón abre «Ajustes».
   const home = { ...prefs, home: { ...prefs.home, street: "Calle Perdida" } };

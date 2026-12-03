@@ -1,8 +1,8 @@
-import { editableAddress } from "./my-routes-address.mjs?v=3routes38";
-import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes38";
-import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes38";
-import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes38";
-import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes38";
+import { editableAddress } from "./my-routes-address.mjs?v=3routes39";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes39";
+import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes39";
+import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes39";
+import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes39";
 
 // CONFIRMAR_CITAS-027: ubicación de una corrección (calle tal como se escribe, con su tipo de vía), o null si
 // tiene caracteres que no se pueden enviar. Mismas reglas que «Editar» y que el servidor.
@@ -636,6 +636,9 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         other_end: "La otra dirección del tramo no se encontró.",
         other_end_incomplete: "A la otra dirección del tramo le falta calle, portal o municipio.",
         pilot_limit: "Tope diario del piloto alcanzado.",
+        // CONFIRMAR_CITAS-054: fallo del buscador en una dirección (solo afecta a sus tramos).
+        search_failed: "El buscador de direcciones tardó demasiado o falló con la dirección de esta actividad. Pulsa «Calcular desplazamientos» para reintentarlo.",
+        other_end_search_failed: "El buscador de direcciones tardó demasiado o falló con la otra dirección del tramo. Pulsa «Calcular desplazamientos» para reintentarlo.",
         no_route: "Geoapify no devolvió una ruta utilizable para este tramo.",
       };
       // Which stop has to be corrected: the destination of the leg, or its origin ("other_end").
@@ -877,6 +880,8 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
           other_end: "No encuentro " + other,
           other_end_incomplete: leg.from.key ? "La otra dirección está incompleta" : "Tu domicilio está incompleto",
           pilot_limit: "Se ha llegado al límite de cálculos",
+          search_failed: "El buscador tardó demasiado: reintenta",
+          other_end_search_failed: "El buscador tardó con " + other + ": reintenta",
           no_route: "No hay ruta en coche",
           not_found: "No encuentro la dirección",
         };
@@ -918,9 +923,12 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
           if (mayArriveLate(leg, estimate)) notes.push("Posible retraso: el trayecto supera el tiempo entre actividades.");
           // CONFIRMAR_CITAS-020: posición de la calle (la base oficial no tiene ese portal) y origen de las direcciones.
           if (approxOf(leg)) {
-            notes.push("aprox.: la base oficial no tiene ese portal; se usa la calle.");
             const diagnostic = diagnosticOf(leg);
-            if (diagnostic) notes.push("detalle: " + diagnostic);
+            // CONFIRMAR_CITAS-054: dirección sin número de portal («S/N»): se calcula con la calle.
+            if (diagnostic === "no_number") add(item, "p", "Calculado con la calle (sin número).").className = "fine";
+            notes.push(diagnostic === "no_number" ? "aprox.: la dirección no tiene número de portal; se usa la calle."
+              : "aprox.: la base oficial no tiene ese portal; se usa la calle.");
+            if (diagnostic && diagnostic !== "no_number") notes.push("detalle: " + diagnostic);
           }
           for (const name of new Set([officialOf(leg, "from"), officialOf(leg, "to")].filter(Boolean))) {
             notes.push("calle oficial: " + name);
@@ -955,6 +963,9 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
           if (explanation) {
             const noNumber = detail === "missing_number" && withoutNumber(leg.to.address);
             notes.push("Motivo: " + (noNumber ? "Dirección sin número: corrígela en «Editar»." : explanation));
+            // CONFIRMAR_CITAS-054: qué actividad tiene la dirección que el buscador no pudo buscar.
+            if (detail === "search_failed") notes.push("Dirección que no se pudo buscar: " + label(leg.to));
+            else if (detail === "other_end_search_failed") notes.push("Dirección que no se pudo buscar: " + (leg.from.key ? label(leg.from) : "tu domicilio"));
             const diagnostic = diagnosticOf(leg);
             if (diagnostic) notes.push("detalle: " + diagnostic);
             if (noNumber) {

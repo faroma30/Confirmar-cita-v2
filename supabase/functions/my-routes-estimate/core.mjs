@@ -134,19 +134,23 @@ function portalFit(found, wanted) {
 }
 
 // Use only the street/house number and the last locality fields, never interior details.
-export function streetFields(address) {
+// CONFIRMAR_CITAS-054: con `noNumber`, una dirección con calle y municipio pero SIN número de portal («S/N», vacío
+// o sin cifra) se busca con la calle y el portal «1» (CartoCiudad devuelve la posición de la calle). No cambia la
+// dirección guardada. Sin `noNumber` (como hasta ahora) esa dirección no se puede buscar.
+export function streetFields(address, { noNumber = false } = {}) {
   const parts = addressParts(address);
   if (parts.length < 2) return null;
   // CONFIRMAR_CITAS-027: portal = first number after the street; the complement is never geocoded.
   const exterior = parts[0];
   const street = exteriorStreet(exterior);
   const locality = /^(?:(?<postcode>\d{5})\s+)?(?<city>[\p{L}][\p{L} .’'-]{1,99}?)(?: \((?<province>[\p{L}][\p{L} .’'-]{1,99})\))?$/u.exec(parts.at(-1));
-  if (!street.portal || !STREET.test(street.name) || !locality || /(?:\p{N}[ .()\p{Pd}]*){9,}/u.test(exterior)) return null;
+  const portal = street.portal || (noNumber && incompleteReason(address) === "missing_number" ? "1" : "");
+  if (!portal || !STREET.test(street.name) || !locality || /(?:\p{N}[ .()\p{Pd}]*){9,}/u.test(exterior)) return null;
   const separatePostal = parts.length > 2 && /^\d{5}$/.test(parts.at(-2)) ? parts.at(-2) : "";
   const postcode = locality.groups.postcode || separatePostal;
   const { city, province } = locality.groups;
   return {
-    street: street.name, housenumber: street.portal, ...(postcode ? { postcode } : {}), city: municipalityName(city),
+    street: street.name, housenumber: portal, ...(postcode ? { postcode } : {}), city: municipalityName(city),
     ...(province ? { province } : {}), country: "España", filter: "countrycode:es", limit: "5",
   };
 }
@@ -292,7 +296,7 @@ export function missReason(results, fields, limit = 5) {
 // Geoapify fields are compared in memory; neither the response, the address text nor any coordinate
 // is returned or logged.
 export const ADDRESS_DIAGNOSTICS = ["no_results", "street_mismatch", "municipality_mismatch", "postcode_mismatch",
-  "number_mismatch", "ambiguous", "missing_number", "missing_street"];
+  "number_mismatch", "ambiguous", "missing_number", "missing_street", "no_number"];
 
 // How far the closest result got: 0 nothing, 1 another street, 2 the street in another area, 3 the street
 // in the area but not this portal (or not confirmed with enough confidence).
@@ -834,12 +838,14 @@ export function incompleteReason(address) {
 }
 
 // Per-leg detail codes (CONFIRMAR_CITAS-017). `reasons` keeps the vocabulary that 3routes14 understands.
+// CONFIRMAR_CITAS-054: search_failed / other_end_search_failed = el buscador tardó demasiado o falló al buscar la
+// dirección de ese extremo del tramo (el resto de tramos se calcula igual).
 export const LEG_DETAILS = ["privacy", "incomplete", "missing_number", "street_not_found", "portal_not_found", "ambiguous",
-  "other_end", "other_end_incomplete", "pilot_limit", "no_route"];
+  "other_end", "other_end_incomplete", "pilot_limit", "no_route", "search_failed", "other_end_search_failed"];
 const LEGACY_REASON = {
   privacy: "privacy", incomplete: "incomplete", missing_number: "incomplete", other_end_incomplete: "incomplete",
   street_not_found: "not_found", portal_not_found: "not_found", ambiguous: "not_found", other_end: "not_found",
-  no_route: "no_route", pilot_limit: null,
+  no_route: "no_route", pilot_limit: null, search_failed: null, other_end_search_failed: null,
 };
 export const legacyReason = detail => LEGACY_REASON[detail] ?? null;
 
@@ -909,17 +915,38 @@ export async function calculateJourney(addresses, options) {
     if (reasons) reasons[index] ??= legacyReason(details[index]);
     if (details[index] === detail && detail !== "privacy") diagnostics[index] ??= diagnostic;
   };
+  // CONFIRMAR_CITAS-054: un fallo del buscador (tiempo de espera, red, error del proveedor o fin del tiempo total) en
+  // UNA dirección solo deja sin calcular los tramos que la tocan; ya no tumba toda la ruta. Un 401/403/429 del
+  // proveedor, el rechazo del presupuesto del piloto, una cancelación o un fallo de la ruta (cobro dudoso) siguen
+  // como antes (se propagan).
+  const recoverable = error => error instanceof RouteFailure && error.status === 503 && !error.providerLimited
+    && !context.signal?.aborted;
   async function outcomeFor(address) {
     if (!points.has(address)) {
-      const fields = streetFields(address);
-      points.set(address, fields ? await geocode(fields, context)
-        : { point: null, code: incompleteReason(address), diagnostic: unusableDiagnostic(address) });
+      const fields = streetFields(address, { noNumber: true });
+      let outcome;
+      if (!fields) outcome = { point: null, code: incompleteReason(address), diagnostic: unusableDiagnostic(address) };
+      else {
+        try { outcome = await geocode(fields, context); }
+        catch (error) {
+          if (!recoverable(error)) throw error;
+          options.onFault?.(error.diagnostic ?? { stage: "geocoding", kind: "deadline", http: null });
+          outcome = { point: null, code: "search_failed", diagnostic: null, failed: true };
+        }
+        if (!streetFields(address)) {
+          // Sin número de portal: la posición es la de la calle (tramo «aprox.» con su nota). Si ni así se encuentra y la
+          // calle sí existe pero no el portal inventado, el motivo sigue siendo «falta el número» (corregir a mano).
+          if (outcome.point) outcome = { ...outcome, approx: true, diagnostic: "no_number" };
+          else if (!outcome.failed && outcome.code === "portal_not_found") outcome = { ...outcome, code: "missing_number", diagnostic: "missing_number" };
+        }
+      }
+      points.set(address, outcome);
     }
     return points.get(address);
   }
   async function leg(index) {
-    const fromFields = streetFields(addresses[index]);
-    const toFields = streetFields(addresses[index + 1]);
+    const fromFields = streetFields(addresses[index], { noNumber: true });
+    const toFields = streetFields(addresses[index + 1], { noNumber: true });
     if (!fromFields || !toFields) {
       // Unusable text is never searched; an empty (privacy or missing) stop keeps its earlier reason.
       const to = addresses[index + 1];
@@ -930,8 +957,16 @@ export async function calculateJourney(addresses, options) {
     const from = await outcomeFor(addresses[index]);
     const to = await outcomeFor(addresses[index + 1]);
     // No routing call for a leg with an unresolved end.
-    if (!to.point) { if (reasons) reasons[index] = "not_found"; settle(index, to.code, to.diagnostic); return; }
-    if (!from.point) { if (reasons) reasons[index] = "not_found"; settle(index, "other_end", from.diagnostic); return; }
+    if (!to.point) {
+      if (reasons && !to.failed) reasons[index] = "not_found";
+      settle(index, to.failed ? "search_failed" : to.code, to.diagnostic);
+      return;
+    }
+    if (!from.point) {
+      if (reasons && !from.failed) reasons[index] = "not_found";
+      settle(index, from.failed ? "other_end_search_failed" : "other_end", from.diagnostic);
+      return;
+    }
     // This service-area filter is separate from the billable-distance bound.
     if (Math.abs(from.point[0] - to.point[0]) > 1 || Math.abs(from.point[1] - to.point[1]) > 1) {
       if (reasons) reasons[index] = "no_route";

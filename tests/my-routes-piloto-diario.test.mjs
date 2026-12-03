@@ -246,7 +246,7 @@ test("criterio 1: un técnico o un Master no pueden desactivar ni reconfigurar e
 
 test("index.ts: renueva antes de reservar y en «status»; «stop» comprueba que queda parado", async () => {
   const source = await readFile(new URL("../supabase/functions/my-routes-estimate/index.ts", import.meta.url), "utf8");
-  const stop = source.slice(source.indexOf('if (input.operation === "stop") {'), source.indexOf("const access = routeAccess"));
+  const stop = source.slice(source.indexOf('if (input.operation === "stop") {'), source.indexOf("const access = technicianAccess"));
   assert.ok(stop.indexOf("pilotStopRejection") < stop.indexOf("cc_route_pilot_configure"));
   assert.ok(stop.indexOf("cc_route_pilot_configure") < stop.indexOf("confirmPilotStopped(backend)"));
   assert.doesNotMatch(stop, /ensurePilotRenewed/, "parar nunca renueva");

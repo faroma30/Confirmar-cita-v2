@@ -15,6 +15,7 @@ import * as policy from "../supabase/functions/my-routes-estimate/policy.mjs";
 import * as control from "../supabase/functions/my-routes-estimate/pilot-control.mjs";
 import * as renewal from "../supabase/functions/my-routes-estimate/pilot-renewal.mjs";
 import * as cause from "../supabase/functions/my-routes-estimate/block-cause.mjs";
+import * as faults from "../supabase/functions/my-routes-estimate/fault-name.mjs";
 import { fakePanel, settle, texts } from "./my-routes-fake-dom.mjs";
 
 const read = async path => (await readFile(new URL("../" + path, import.meta.url), "utf8")).replace(/\r\n/g, "\n");
@@ -322,7 +323,7 @@ async function handler({ booking = true, budget = libre, status = activo, calcul
     Deno: { env: { get: name => env[name] }, serve: fn => { serve = fn; } },
     jsonResponse: (_, body, code = 200) => ({ body, status: code }), preflightOrReject: () => null,
     currentUser: async () => ({ user: { id: actor }, client, claims: {} }), serviceClient: () => backend,
-    ...core, ...policy, ...control, ...renewal, ...cause,
+    ...core, ...policy, ...control, ...renewal, ...cause, ...faults,
     ...(calculate ? { calculateJourney: calculate } : {}),
   };
   new Function(...Object.keys(scope), stripTypeScriptTypes(source))(...Object.values(scope));

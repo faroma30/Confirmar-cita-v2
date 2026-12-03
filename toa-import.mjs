@@ -46,7 +46,8 @@ function pick(source, names) {
 function cleanText(value, max) {
   if (value === undefined || value === null || value === "") return "";
   if (typeof value !== "string") throw new Error("invalid");
-  const text = value.replace(CONTROL, " ").replace(/\s+/g, " ").trim();
+  // CONFIRMAR_CITAS-054: «┤» (U+2524), «´», «’» y «`» son el apóstrofo de TOA: se guarda uno normal.
+  const text = value.replace(CONTROL, " ").replace(/[┤´’`]/g, "'").replace(/\s+/g, " ").trim();
   if ([...text].length > max) throw new Error("invalid");
   return SENSITIVE.test(text) ? "" : text;
 }
@@ -74,7 +75,8 @@ function cleanPhone(value) {
 // Nombre del cliente: letras, espacios y signos de nombre; sin cifras (no puede ser un teléfono ni un DNI).
 function cleanPersonName(value) {
   const text = cleanText(value, 80);
-  return /^[\p{L}][\p{L} .'’-]*$/u.test(text) ? text : "";
+  // CONFIRMAR_CITAS-054: también «APELLIDO APELLIDO, NOMBRE» (con coma).
+  return /^[\p{L}][\p{L} .,'’-]*$/u.test(text) ? text : "";
 }
 
 export function parseToaRoute(input) {

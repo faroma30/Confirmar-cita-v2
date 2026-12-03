@@ -82,17 +82,33 @@ test("si hay dos portales creíbles sin código postal, se descarta el tramo", a
 test("límite y rechazo del proveedor detienen las solicitudes pendientes", async () => {
   const failIfCalled = () => assert.fail("no se autorizó la salida");
   await assert.rejects(calculateJourney(consecutive, { apiKey: "key", manualFreePilot: true, charge: async () => false, fetcher: failIfCalled }), { status: 429 });
-  for (const status of [403, 429, 0]) {
+  for (const status of [403, 429]) {
     let requests = 0;
     await assert.rejects(calculateJourney(consecutive, {
       apiKey: "key", manualFreePilot: true, charge: async () => true, fetcher: async () => {
         requests++;
-        if (!status) throw Error("sensitive detail");
         return new Response("", { status });
       },
-    }), { message: "Route service unavailable", status: status ? 429 : 503, providerLimited: Boolean(status) });
+    }), { message: "Route service unavailable", status: 429, providerLimited: true });
     assert.equal(requests, 1);
   }
+});
+
+// CONFIRMAR_CITAS-054: un fallo de red del buscador en una dirección ya no tumba la ruta entera: los tramos que la tocan
+// quedan «sin calcular» (search_failed), no se repite la búsqueda de esa dirección y no se filtra ningún detalle.
+test("un fallo de red del buscador deja sin calcular solo los tramos de esa dirección (y no se repite)", async () => {
+  let requests = 0;
+  const faults = [];
+  const details = [];
+  const estimates = await calculateJourney(consecutive, {
+    apiKey: "key", manualFreePilot: true, charge: async () => true, details, onFault: fault => faults.push(fault),
+    fetcher: async () => { requests++; throw Error("sensitive detail"); },
+  });
+  assert.deepEqual(estimates, [null, null]);
+  assert.equal(requests, 2, "una sola búsqueda por dirección distinta (casa y cita), sin repetir");
+  assert.deepEqual(details, ["search_failed", "search_failed"]);
+  assert.deepEqual(faults.map(({ stage, kind }) => [stage, kind]), [["geocoding", "network"], ["geocoding", "network"]]);
+  assert.ok(!JSON.stringify([details, faults]).includes("sensitive"));
 });
 
 function suggestionsResponse() {

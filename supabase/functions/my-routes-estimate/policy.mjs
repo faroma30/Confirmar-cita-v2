@@ -92,3 +92,13 @@ export function parseActivityEdits(value) {
   return edits;
 }
 
+
+// CONFIRMAR_CITAS-054: «Calcular desplazamientos» y el asistente de direcciones son para TODOS los técnicos activos, también
+// los que se creen después, sin pasos manuales. La lista MY_ROUTES_GEOAPIFY_ACCESS ya no es una condición: si el técnico
+// consta en ella, se respeta su alcance (solo actividades o también domicilio); si no, alcance completo. Quién es
+// técnico activo (rol, equipo y sesión no revocada) lo comprueba la base con `cc_my_route_locations_v2`: cualquier otro
+// (Administrador, jefe de equipo, cuenta desactivada) recibe 42501 → 403, como antes.
+export function technicianAccess(raw, actorId) {
+  if (typeof actorId !== "string" || !technicianUuid.test(actorId)) return null;
+  return routeAccess(raw, actorId) ?? { includeHome: true };
+}

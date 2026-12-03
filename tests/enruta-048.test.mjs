@@ -39,7 +39,7 @@ test("Edge: index.ts solo abre la puerta del Administrador para `suggest`; el c�
   assert.match(index, /import \{ adminSuggestRejection \} from "\.\/admin-suggest\.mjs"/);
   assert.equal([...index.matchAll(/suggest \? await adminSuggest\(\)/g)].length, 2);
   const inicio = index.indexOf("const adminSuggest = async () => {");
-  const bloque = index.slice(inicio, index.indexOf("const access = routeAccess"));
+  const bloque = index.slice(inicio, index.indexOf("const access = technicianAccess"));
   assert.match(bloque, /adminSuggestRejection\(\(\) => auth\.client\.rpc\("cc_my_profile"\), auth\.claims\)/);
   assert.match(bloque, /suggestAddresses\(input/);
   for (const prohibido of ["cc_route_pilot", "cc_route_budget", "serviceClient", "apiKey", "calculateJourney", "autocompleteStreets"]) {
@@ -307,5 +307,5 @@ test("Aplicación: la acción «Ver Mis rutas» está para el Administrador (Cue
   assert.ok(!html.includes("el buscador de calles es del propio técnico"));
 });
 test("Aplicación: la ruta del técnico en Mis rutas no cambia (sin tocar my-routes.mjs ni las funciones del técnico)", () => {
-  assert.match(leer("supabase/functions/my-routes-estimate/index.ts"), /const access = routeAccess\(Deno\.env\.get\("MY_ROUTES_GEOAPIFY_ACCESS"\), auth\.user\.id\);/);
+  assert.match(leer("supabase/functions/my-routes-estimate/index.ts"), /const access = technicianAccess\(Deno\.env\.get\("MY_ROUTES_GEOAPIFY_ACCESS"\), auth\.user\.id\);/);
 });

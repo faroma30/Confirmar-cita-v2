@@ -1,6 +1,7 @@
 import { currentUser, jsonResponse, preflightOrReject, serviceClient } from "../_shared/runtime.ts";
 import { autocompleteQuery, autocompleteStreets, calculateJourney, journeyAddresses, journeyFingerprint, providerPlan, suggestAddresses, suggestQuery } from "./core.mjs";
-import { canAutocomplete, homeOptIn, parseActivityEdits, parseOnly, routeAccess } from "./policy.mjs";
+import { canAutocomplete, homeOptIn, parseActivityEdits, parseOnly, technicianAccess } from "./policy.mjs";
+import { faultName } from "./fault-name.mjs";
 import { pilotStopRejection } from "./pilot-control.mjs";
 import { adminSuggestRejection } from "./admin-suggest.mjs";
 import { adminRouteInputs, adminRouteRejection, adminRouteTarget } from "./admin-route.mjs";
@@ -96,7 +97,8 @@ Deno.serve(async (request: Request) => {
     staffPlan = adminRouteInputs(day.data);
     if (!staffPlan) return disabled();
   }
-  const access = routeAccess(Deno.env.get("MY_ROUTES_GEOAPIFY_ACCESS"), auth.user.id);
+  // CONFIRMAR_CITAS-054: todos los técnicos activos (la base lo comprueba más abajo); la lista solo acota el alcance.
+  const access = technicianAccess(Deno.env.get("MY_ROUTES_GEOAPIFY_ACCESS"), auth.user.id);
   if (!access && !staffPlan) return suggest ? await adminSuggest() : denied();
   if (autocomplete && (Deno.env.get("MY_ROUTES_GEOAPIFY_AUTOCOMPLETE_APPROVED") !== "yes"
     || !canAutocomplete(access, input.kind))) return denied();
@@ -210,6 +212,12 @@ Deno.serve(async (request: Request) => {
         ...context, only, reasons, details, diagnostics, approx, sources, officials, suggestions, cartociudad,
         // The pilot budget ran out after some legs: the partial result is returned and recorded as before.
         onPilotLimit: () => { failure = "quota"; },
+        // CONFIRMAR_CITAS-054: una dirección que no se pudo buscar solo deja sin calcular sus tramos; se anota el paso y
+        // el proveedor (sin direcciones) en el piloto y en el registro de la función.
+        onFault: (fault: { stage: string; kind: string; http: number | null }) => {
+          console.warn(JSON.stringify({ event: "geoapify_attempt_failed", stage: fault.stage, kind: fault.kind, http: fault.http, isolated: true }));
+          failure ||= faultName(fault) ?? "";
+        },
       });
       // CONFIRMAR_CITAS-026: espera hasta el siguiente cálculo (la app la muestra como cuenta atrás).
       const retryAfterSeconds = await remainingWait(backend, actor);
@@ -233,7 +241,7 @@ Deno.serve(async (request: Request) => {
       }));
       failure = detail?.kind === "estimate_exceeded" ? "route_estimate_exceeded"
         : providerLimited ? "provider_limited"
-        : detail?.kind === "timeout" ? "timeout"
+        : faultName(detail) ? faultName(detail)!
         : (typeof error === "object" && error !== null && "status" in error && error.status === 429)
           ? "quota" : "provider_unavailable";
       throw error;

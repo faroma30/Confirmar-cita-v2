@@ -33,6 +33,13 @@ export const pilotErrorNames = {
   provider_unavailable: "Geoapify no estaba disponible",
   route_estimate_exceeded: "un tramo superó la distancia reservada",
   timeout: "tiempo de espera agotado",
+  // CONFIRMAR_CITAS-054: paso y proveedor del fallo (sin direcciones).
+  geoapify_geocoding_timeout: "Geoapify tardó demasiado en buscar una dirección",
+  geoapify_geocoding_unavailable: "Geoapify no pudo buscar una dirección",
+  geoapify_routing_timeout: "Geoapify tardó demasiado en calcular una ruta",
+  geoapify_routing_unavailable: "Geoapify no pudo calcular una ruta",
+  geoapify_autocomplete_timeout: "Geoapify tardó demasiado en sugerir una calle",
+  geoapify_autocomplete_unavailable: "Geoapify no pudo sugerir una calle",
 };
 
 const count = value => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -86,11 +93,11 @@ export function describePilot(state, now = new Date()) {
   } else if (credits >= creditLimit) {
     cause = "credits_limit";
     short = "tope diario de créditos alcanzado";
-    message = `Tope diario alcanzado: ${credits}/${creditLimit} créditos en las últimas 24 h. Vuelve a intentarlo más tarde.`;
+    message = `Tope diario alcanzado: ${credits}/${creditLimit} créditos en las últimas 24 h. Límite diario alcanzado: vuelve a intentarlo mañana.`;
   } else if (routes >= routeLimit) {
     cause = "routes_limit";
     short = "tope diario de consultas de ruta alcanzado";
-    message = `Tope diario alcanzado: ${routes}/${routeLimit} consultas de ruta en las últimas 24 h. Vuelve a intentarlo más tarde.`;
+    message = `Tope diario alcanzado: ${routes}/${routeLimit} consultas de ruta en las últimas 24 h. Límite diario alcanzado: vuelve a intentarlo mañana.`;
   }
   const canCalculate = cause === null;
   const lines = [];
@@ -146,9 +153,9 @@ export const waitMessage = seconds => `Espera ${formatWait(seconds)} y vuelve a 
 export const routeBlockMessages = {
   wait: "Espera un momento y vuelve a pulsar.",
   busy: "Hay otro cálculo en marcha. Vuelve a pulsar en un minuto.",
-  credits_limit: "Se han gastado los créditos de las últimas 24 horas. Prueba más tarde.",
-  routes_limit: "Se ha llegado al máximo de cálculos de las últimas 24 horas. Prueba más tarde.",
-  shared_limit: "El cupo compartido de las últimas 24 horas está agotado. Prueba más tarde.",
+  credits_limit: "Límite diario alcanzado: se han gastado los créditos de las últimas 24 horas. Vuelve a intentarlo mañana.",
+  routes_limit: "Límite diario alcanzado: se ha llegado al máximo de cálculos de las últimas 24 horas. Vuelve a intentarlo mañana.",
+  shared_limit: "Límite diario alcanzado: el cupo compartido de las últimas 24 horas está agotado. Vuelve a intentarlo mañana.",
   external_limit: "No queda margen en la cuota de Geoapify. Avisa al administrador.",
   provider_limited: "Geoapify ha rechazado o limitado la consulta. Avisa al administrador.",
   route_too_long: "Un tramo era demasiado largo y el cálculo se ha parado. Avisa al administrador.",

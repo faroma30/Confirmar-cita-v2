@@ -178,9 +178,10 @@ test("jornada como la del 25/11 (4 visitas con los patrones 1-4): se calculan lo
 
 test("máximo 2 llamadas por dirección y 0 rutas para tramos con un extremo sin resolver", async () => {
   const log = [];
-  await plan([casa, oracle("CARRER INVENTADA 9 A 1º"), oracle("PTGE FICCIO 1"), oracle("CARRER FICCIO S/N"), casa],
+  // CONFIRMAR_CITAS-054: una dirección «S/N» ya se busca (con la calle y el portal 1: otra dirección distinta, máx. 2 llamadas).
+  await plan([casa, oracle("CARRER INVENTADA 9 A 1º"), oracle("PTGE FICCIO 1"), oracle("CARRER SENSENUM S/N"), casa],
     { fetcher: geoapify(log) });
-  assert.deepEqual(log, ["estructurada:inventada:9A", "texto:inventada:9", "estructurada:ficcio:1"]);
+  assert.deepEqual(log, ["estructurada:inventada:9A", "texto:inventada:9", "estructurada:ficcio:1", "estructurada:sensenum:1", "texto:sensenum:1"]);
   const porDireccion = new Map();
   for (const item of log.filter(item => item !== "ruta")) {
     const clave = item.split(":")[1];
@@ -234,10 +235,11 @@ test("cada código de detalle (servidor)", async () => {
     postcode_mismatch: [oracle("CARRER ROURE 9"), [fila({ city: undefined, postcode: "17000" })]],
     number_mismatch: [oracle("CARRER ROURE 9"), [fila({ housenumber: "11" })]],
     ambiguous: [oracle("CARRER ROURE 9"), [fila(), fila({ lat: 42.4 })]],
-    missing_number: [oracle("CARRER ROURE S/N"), []],
     missing_street: ["17599, VILAFICTICIA", []],
   };
-  assert.deepEqual(Object.keys(casos).sort(), [...ADDRESS_DIAGNOSTICS].sort());
+  // CONFIRMAR_CITAS-054: «S/N» ya no es un fallo (se busca la calle: `no_number`, tramo «aprox.»); `missing_number` queda
+  // en la lista por compatibilidad con la web y la función anteriores, pero ya no se produce.
+  assert.deepEqual([...Object.keys(casos), "missing_number", "no_number"].sort(), [...ADDRESS_DIAGNOSTICS].sort());
   assert.deepEqual([...addressDiagnostics].sort(), [...ADDRESS_DIAGNOSTICS].sort(), "la app y el servidor comparten los códigos");
   for (const [codigo, [address, rows]] of Object.entries(casos)) {
     const { diagnostics, details } = await run(address, rows);

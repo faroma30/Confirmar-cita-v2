@@ -15,6 +15,7 @@ import * as policy from "../supabase/functions/my-routes-estimate/policy.mjs";
 import * as control from "../supabase/functions/my-routes-estimate/pilot-control.mjs";
 import * as renewal from "../supabase/functions/my-routes-estimate/pilot-renewal.mjs";
 import * as cause from "../supabase/functions/my-routes-estimate/block-cause.mjs";
+import * as faults from "../supabase/functions/my-routes-estimate/fault-name.mjs";
 import { fakePanel, texts } from "./my-routes-fake-dom.mjs";
 
 const read = async path => (await readFile(new URL("../" + path, import.meta.url), "utf8")).replace(/\r\n/g, "\n");
@@ -61,7 +62,7 @@ async function server(state) {
     Deno: { env: { get: name => env[name] }, serve: fn => { serve = fn; } },
     jsonResponse: (_, body, status = 200) => ({ body, status }), preflightOrReject: () => null,
     currentUser: async () => ({ user: { id: TECH }, client, claims: {} }), serviceClient: () => backend,
-    ...core, ...policy, ...control, ...renewal, ...cause,
+    ...core, ...policy, ...control, ...renewal, ...cause, ...faults,
     calculateJourney: (addresses, options) => core.calculateJourney(addresses, { ...options, fetcher: geoapify }),
   };
   new Function(...Object.keys(scope), stripTypeScriptTypes(source))(...Object.values(scope));

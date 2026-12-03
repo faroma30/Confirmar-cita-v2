@@ -6,6 +6,7 @@ const CODE = /^[a-z_]{1,40}$/;
 const SOURCES = new Set(["cartociudad", "geoapify"]);
 // Fallos que dependen de la dirección: repetir la consulta sin corregirla daría lo mismo y gastaría créditos.
 const KEPT_REASONS = new Set(["privacy", "incomplete", "not_found", "no_route"]);
+const RETRY_DETAILS = new Set(["pilot_limit", "search_failed", "other_end_search_failed"]);
 
 const madridFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
 export const madridDay = now => madridFormat.format(now);
@@ -94,7 +95,8 @@ export function lookupRecord(records, signature, edited) {
 export function pendingRecord(record) {
   if (!record) return true;
   if (record.d !== undefined) return false;
-  return record.dt ? record.dt === "pilot_limit" : !KEPT_REASONS.has(record.r);
+  // CONFIRMAR_CITAS-054: un tramo cuyo buscador falló o tardó se puede volver a pedir.
+  return record.dt ? RETRY_DETAILS.has(record.dt) : !KEPT_REASONS.has(record.r);
 }
 
 // CONFIRMAR_CITAS-035: un intento automático por día (de calendario), fecha de ruta y versión de la agenda,

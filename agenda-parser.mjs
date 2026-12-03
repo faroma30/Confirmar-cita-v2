@@ -14,13 +14,16 @@ export function normalizePhone(value = "") {
   return digits;
 }
 
+// CONFIRMAR_CITAS-054: TOA a veces escribe el apóstrofo como «┤» (U+2524), «´», «’» o «`»: se guarda un apóstrofo normal.
+export const normalizeApostrophes = value => String(value ?? "").replace(/[┤´’`]/g, "'");
+
 function cleanAddress(value = "") {
-  return String(value).replace(/\b0+(\d+)\b/g, (_match, digits) => String(Number(digits)))
+  return normalizeApostrophes(value).replace(/\b0+(\d+)\b/g, (_match, digits) => String(Number(digits)))
     .replace(/\s+/g, " ").trim();
 }
 
 function normalizePopulation(value = "") {
-  let result = String(value).trim();
+  let result = normalizeApostrophes(value).trim();
   const matches = [...result.matchAll(/\(([^)]+)\)/g)];
   if (matches.length) result = matches.at(-1)[1];
   return result.toLocaleLowerCase("es-ES").replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toLocaleUpperCase("es-ES"));

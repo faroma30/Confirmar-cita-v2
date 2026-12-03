@@ -209,7 +209,7 @@ test("B6: cambiar la fecha a mañana también calcula una vez; al día siguiente
 test("B3: piloto apagado, tope alcanzado o sin red: la importación no falla, queda «Sin calcular» con su motivo y no se repite", async () => {
   const cases = [
     [{ code: "pilot_stopped" }, /El cálculo está desactivado/],
-    [{ code: "credits_limit" }, /Se han gastado los créditos de las últimas 24 horas/],
+    [{ code: "credits_limit" }, /se han gastado los créditos de las últimas 24 horas/],
     [{ code: "routes_limit" }, /máximo de cálculos de las últimas 24 horas/],
     ["network", /No se pudo conectar con el servicio de rutas/],
   ];
@@ -324,7 +324,7 @@ async function oracleImport({ error = null, changeDate = false } = {}) {
     $: () => ({ value: "texto ficticio" }), appointmentNotice: message => notices.push(message),
     selectedAppointmentTeam: "equipo", appointmentTeams: [{ id: "equipo" }], appointmentPreferences: {},
     parseOracleInstallations: () => ({ installations: [], ignored: [{ type: "Comida", time: "14:00" }] }),
-    activeUser: { id: TECH }, importChangesBySource: new Map(), appointmentIdentityIndex: [],
+    activeUser: { id: TECH }, activeProfile: { role: "admin" }, importChangesBySource: new Map(), appointmentIdentityIndex: [],
     matchesAppointment: () => false, stableSourceKey: async () => "", compareImportedAppointment: () => [],
     supabase: { rpc: async () => { if (changeDate) scope.setDate("2026-12-09"); return { data: 0, error }; } },
     oracleImportFailure: () => failures.push(true), loadOwnAppointments: async () => true,

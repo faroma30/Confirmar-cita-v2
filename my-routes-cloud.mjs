@@ -1,4 +1,4 @@
-import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes38";
+import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes39";
 
 export async function routeFingerprint(legs) {
   const addresses = [legs[0].from.address, ...legs.map(leg => leg.to.address)];
@@ -8,10 +8,14 @@ export async function routeFingerprint(legs) {
 
 // Códigos estables de motivo por tramo que devuelve my-routes-estimate desde CONFIRMAR_CITAS-017.
 export const legDetails = new Set(["privacy", "incomplete", "missing_number", "street_not_found", "portal_not_found",
-  "ambiguous", "other_end", "other_end_incomplete", "pilot_limit", "no_route"]);
+  "ambiguous", "other_end", "other_end_incomplete", "pilot_limit", "no_route",
+  // CONFIRMAR_CITAS-054: el buscador tardó o falló al buscar la dirección de ese extremo (el resto de tramos sí se calcula).
+  "search_failed", "other_end_search_failed"]);
 // Códigos de detalle de la dirección que bloquea el tramo (CONFIRMAR_CITAS-018; campo opcional `diagnostics`).
 export const addressDiagnostics = new Set(["no_results", "street_mismatch", "municipality_mismatch", "postcode_mismatch",
-  "number_mismatch", "ambiguous", "missing_number", "missing_street"]);
+  "number_mismatch", "ambiguous", "missing_number", "missing_street",
+  // CONFIRMAR_CITAS-054: dirección sin número de portal: se calculó con la calle.
+  "no_number"]);
 // Origen de cada dirección (CONFIRMAR_CITAS-020; campo opcional `sources`).
 export const routeSources = new Set(["cartociudad", "geoapify"]);
 

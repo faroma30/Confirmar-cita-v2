@@ -151,7 +151,8 @@ test("«Confirmar»: dos botones solo para la lista de permitidos; el resto sigu
   assert.match(app, /const toaImportAllowed = \(\) => activeProfile\?\.role === "technician" && toaPasteAllowed\(readToaCode\(activeUser\?\.id\)\);/);
   assert.match(app, /setVisible\("importClipboard", !allowed\);\s*setVisible\("importToaText", allowed\);\s*setVisible\("importToaScript", allowed\);/);
   // «TOA · Texto» es exactamente el importador de siempre.
-  assert.match(app, /\$\("importClipboard"\)\.addEventListener\("click", importFromClipboard\);\s*\$\("importToaText"\)\.addEventListener\("click", importFromClipboard\);/);
+  // CONFIRMAR_CITAS-054: en iOS no se lee el portapapeles (globo «Pegar/Buscar»): cuadro de pegado; en el resto, el de siempre.
+  assert.match(app, /\$\("importClipboard"\)\.addEventListener\("click", importFromClipboard\);\s*\$\("importToaText"\)\.addEventListener\("click", \(\) => \{ if \(isIos\(\)\) importToaTextBox\(\); else void importFromClipboard\(\); \}\);/);
   assert.doesNotMatch(app + html, /Q04780/);
 });
 
@@ -162,9 +163,11 @@ test("«TOA · Script» guarda por la misma función atómica de agenda que el i
   assert.match(app, /await saveParsedAgenda\(parsed, \(\) => \{ if \(\$\("oracleText"\)\.value === text\)/);
   assert.match(app, /await saveParsedAgenda\(parsed, toaScriptClose\);/);
   assert.match(app, /agendaFromActivities\(route\.rows, appointmentPreferences\.installation_keywords\)/);
-  // Pide confirmar con el resumen («N actividades del DD/MM») antes de importar.
-  assert.match(app, /\$\{toaSummary\(route\)\}\. ¿Importar a la agenda\?/);
-  assert.match(leer("index.html"), /id="toaScriptImport"[^>]*>Importar<\/button><button id="toaScriptCancel"[^>]*>Cancelar<\/button>/);
+  // CONFIRMAR_CITAS-054: se importa directamente (sin resumen ni «Importar»); solo sin fecha se pide elegir el día.
+  assert.doesNotMatch(app, /¿Importar a la agenda\?/);
+  assert.match(app, /if \(route\.date\) \{ void saveToaScript\(route\); return true; \}/);
+  assert.match(app, /La ruta no trae fecha: elige el día y pulsa «Importar en este día»\./);
+  assert.match(leer("index.html"), /id="toaScriptImport"[^>]*>Importar en este día<\/button><button id="toaScriptCancel"[^>]*>Cancelar<\/button>/);
 });
 
 test("app.js borra el fragmento al arrancar, no lo escribe en ningún sitio y solo lo guarda 15 minutos en memoria", () => {

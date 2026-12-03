@@ -76,7 +76,8 @@ function preparar({ usuario, perfil = null, staff = null, acceso = {} }) {
     user: { user: { id: usuario }, claims: { iat: Math.floor(Date.now() / 1000), sub: usuario }, client: { rpc: async (name, args) => {
       llamadas.cliente.push([name, args]);
       if (name === "cc_my_profile") return { data: perfil, error: null };
-      if (name === "cc_my_route_locations_v2") return { data: preferencias, error: null };
+      // La base solo responde a un técnico activo (cc_my_route_locations_v2: current_app_role() = technician); CONFIRMAR_CITAS-054.
+      if (name === "cc_my_route_locations_v2") return perfil && perfil.role !== "technician" ? { data: null, error: { code: "42501" } } : { data: preferencias, error: null };
       if (name === "cc_my_appointments") return { data: [cita], error: null };
       if (name === "cc_my_ignored_interventions") return { data: [], error: null };
       if (name === "cc_staff_technician_route_day") return staff ?? { data: null, error: { code: "42501" } };
@@ -384,13 +385,13 @@ test("Migración 049: función del Master sin direcciones privadas ni huellas; c
   assert.match(vuelta, /v_role::text not in \('admin', 'master'\)/, "la vuelta atrás deja la función del 048 con Master");
   assert.match(leer("supabase/tests/isolated/staff-route-049-isolated.sql"), /^rollback;/m);
 });
-test("Aplicación: versión 3routes38, archivos nuevos publicados y la ruta del técnico no cambia", () => {
-  assert.match(leer("index.html"), /content="3routes38"/);
+test("Aplicación: versión 3routes39, archivos nuevos publicados y la ruta del técnico no cambia", () => {
+  assert.match(leer("index.html"), /content="3routes39"/);
   const flujo = leer(".github/workflows/pages.yml");
   assert.match(flujo, /^\s+admin-route-calc\.mjs\s*$/m);
   assert.match(flujo, /^\s+staff-routes-ui\.mjs\s*$/m);
   const edge = leer("supabase/functions/my-routes-estimate/index.ts");
-  assert.match(edge, /const access = routeAccess\(Deno\.env\.get\("MY_ROUTES_GEOAPIFY_ACCESS"\), auth\.user\.id\);/);
+  assert.match(edge, /const access = technicianAccess\(Deno\.env\.get\("MY_ROUTES_GEOAPIFY_ACCESS"\), auth\.user\.id\);/);
   // Todo lo nuevo del Administrador cuelga de `technicianId`; sin él, nada cambia.
   assert.match(edge, /if \(input\.technicianId !== undefined\) \{/);
   assert.match(edge, /\["date", "fingerprint", "expectedActor", "edits", "useHome", "only", "technicianId"\]/);

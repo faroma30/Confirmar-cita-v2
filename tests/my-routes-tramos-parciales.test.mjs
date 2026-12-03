@@ -152,8 +152,9 @@ test("la dirección imposible al final: se calculan los dos primeros tramos entr
 
 test("todos los motivos tienen un código estable y su equivalente para 3routes14", async () => {
   const run = async (addresses, extra = {}) => (await plan([casa, ...addresses, casa], { fetcher: geoapify([], extra), charge: charged([]) })).details;
-  assert.deepEqual(await run([oracle("CARRER PROVA 12"), oracle("CARRER SENSE NUMERO")]), ["privacy", "missing_number", "privacy"]);
-  assert.deepEqual(await run([oracle("CARRER SENSE NUMERO"), oracle("CARRER PROVA 12")]), ["privacy", "other_end_incomplete", "privacy"]);
+  assert.deepEqual(await run([oracle("CARRER PROVA 12"), oracle("CARRER SENSE NUMERO")]), ["privacy", "street_not_found", "privacy"]);
+  // CONFIRMAR_CITAS-054: sin número de portal se busca la calle; si ni así se encuentra, es «calle no encontrada».
+  assert.deepEqual(await run([oracle("CARRER SENSE NUMERO"), oracle("CARRER PROVA 12")]), ["privacy", "other_end", "privacy"]);
   assert.deepEqual(await run([oracle("CARRER PROVA 12"), "17599, VILAFICTICIA"]), ["privacy", "incomplete", "privacy"]);
   assert.deepEqual(await run([oracle("CARRER PROVA 12"), oracle("CARRER NOU 4")], { otherPortal: ["nou"] }), ["privacy", "portal_not_found", "privacy"]);
   assert.deepEqual(await run([oracle("CARRER PROVA 12"), oracle("CARRER NOU 4")], { ambiguous: ["nou"] }), ["privacy", "ambiguous", "privacy"]);
@@ -164,11 +165,11 @@ test("todos los motivos tienen un código estable y su equivalente para 3routes1
   for (const detail of LEG_DETAILS) assert.ok(legacy.has(legacyReason(detail)), detail);
 });
 
-test("una ambigüedad gasta una sola llamada; una dirección sin portal no gasta ninguna", async () => {
+test("una ambigüedad gasta una sola llamada; una dirección sin número se busca con la calle (2 llamadas como máximo)", async () => {
   const log = [];
   await plan([casa, oracle("CARRER PROVA 12"), oracle("CARRER NOU 4"), oracle("CARRER SENSE NUMERO"), casa],
     { fetcher: geoapify(log, { ambiguous: ["nou"] }), charge: charged([]) });
-  assert.deepEqual(log, ["estructurada:prova", "estructurada:nou"]);
+  assert.deepEqual(log, ["estructurada:prova", "estructurada:nou", "estructurada:sense numero", "texto:sense numero"]);
 });
 
 test("tope del piloto: con algún tramo calculado se devuelve el resultado parcial; sin ninguno, 429 como antes", async () => {
@@ -340,6 +341,8 @@ test("cada código de motivo tiene su texto en pantalla", async () => {
     portal_not_found: "Se encuentra la calle, pero no este número de portal.", ambiguous: "Hay varios sitios posibles con esta dirección.",
     other_end: "La otra dirección del tramo no se encontró.", other_end_incomplete: "A la otra dirección del tramo le falta calle, portal o municipio.",
     pilot_limit: "Tope diario del piloto alcanzado.", no_route: "Geoapify no devolvió una ruta utilizable para este tramo.",
+    search_failed: "El buscador de direcciones tardó demasiado o falló con la dirección de esta actividad. Pulsa «Calcular desplazamientos» para reintentarlo.",
+    other_end_search_failed: "El buscador de direcciones tardó demasiado o falló con la otra dirección del tramo. Pulsa «Calcular desplazamientos» para reintentarlo.",
   };
   assert.deepEqual(Object.keys(textos).sort(), [...LEG_DETAILS].sort());
   for (const [code, text] of Object.entries(textos)) {

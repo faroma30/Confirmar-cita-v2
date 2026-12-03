@@ -10,9 +10,9 @@
 import {
   arrivalAfter, buildLegs, combineActivities, formatRouteLocation, homeArrival, locationlessEdits,
   recommendedDeparture, shortAddress, validateRouteLocation,
-} from "./my-routes.mjs?v=3routes38";
-import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes38";
-import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes38";
+} from "./my-routes.mjs?v=3routes39";
+import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes39";
+import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes39";
 
 // Decisión del Director (nota 1 del encargo 049, 03/12/2026 10:06): el jefe de equipo ve las direcciones de las citas igual
 // que el Administrador (solo de su equipo, hoy y mañana). Lo que no ve nunca son las direcciones privadas del técnico.
@@ -24,6 +24,7 @@ const NO_CALCULADO = {
   portal_not_found: "No se encuentra ese número", ambiguous: "Hay varios sitios con esa dirección",
   other_end: "No se encuentra la otra dirección", other_end_incomplete: "La otra dirección está incompleta",
   pilot_limit: "No se llegó a calcular (límite de cálculos)", no_route: "No hay ruta en coche",
+  search_failed: "El buscador tardó demasiado: vuelve a calcular", other_end_search_failed: "El buscador tardó con la otra dirección: vuelve a calcular",
   not_found: "No se encuentra la dirección",
 };
 const PRIVADAS = { home: "Casa", keys: "Recogida de llaves", tourline: "Tourline / Recogida de material" };
@@ -178,12 +179,16 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invok
       if (!estimate) {
         const row = rows[index];
         add(card, "p", row ? (NO_CALCULADO[row.dt] ?? NO_CALCULADO[row.r] ?? "Sin calcular") : "Sin calcular", "route-travel");
+        // CONFIRMAR_CITAS-054: qué actividad tiene la dirección que el buscador no pudo buscar.
+        if (row?.dt === "search_failed") add(card, "p", "Dirección que no se pudo buscar: " + [item.to.type, item.to.time].filter(Boolean).join(" · "), "fine");
+        else if (row?.dt === "other_end_search_failed") add(card, "p", "Dirección que no se pudo buscar: " + (item.from.key ? [item.from.type, item.from.time].filter(Boolean).join(" · ") : "casa"), "fine");
         return;
       }
       const last = index === legs.length - 1;
       add(card, "p", "🚗 " + Math.ceil(estimate.durationSeconds / 60) + " min · " + kilometres(estimate.distanceMeters) + " km"
         + (rows[index]?.ap === true ? " (aprox.)" : "")
         + (last ? "" : " desde " + (item.from.key ? "la cita anterior" : "casa")), "route-travel");
+      if (rows[index]?.ap === true && rows[index]?.dg === "no_number") add(card, "p", "Calculado con la calle (sin número).", "fine");
       const arrival = last ? homecoming : index === 0
         ? departure && arrivalAfter(departure.time, estimate.durationSeconds)
         : arrivalAfter(item.from.endTime, estimate.durationSeconds);

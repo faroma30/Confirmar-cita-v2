@@ -3,13 +3,14 @@
 // y la función lean las direcciones igual; tests/my-routes-calle-libre.test.mjs comprueba que no divergen.
 
 export const field = value => typeof value === "string" ? value.trim() : "";
+// CONFIRMAR_CITAS-054: TOA a veces escribe el apóstrofo como «┤» (U+2524): se trata igual que «´».
 // The acute accent used as an apostrophe («D´EN») separates words, like «'» (CONFIRMAR_CITAS-017).
-export const normalized = value => field(value).replace(/[´`‘’ʼ′]/gu, " ").normalize("NFD").replace(/\p{Diacritic}/gu, "")
+export const normalized = value => field(value).replace(/[´`‘’ʼ′┤]/gu, " ").normalize("NFD").replace(/\p{Diacritic}/gu, "")
   .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 // CONFIRMAR_CITAS-015: Oracle writes addresses in capitals, with duplicated street types
 // ("CALLE CARRER DE ...") and acute accents used as apostrophes ("L´ESTACIÓ").
-const APOSTROPHES = /[´`‘’ʼ′]/gu;
+const APOSTROPHES = /[´`‘’ʼ′┤]/gu;
 // CONFIRMAR_CITAS-018: Catalan and Spanish street-type abbreviations, with or without a dot or a slash
 // ("PTGE X", "Ptge. X", "C/X", "AVGDA X"), expanded before searching and comparing. `null` marks an
 // ambiguous abbreviation (PSG: passeig or passatge; CR: carrer or carretera): it is dropped and the street

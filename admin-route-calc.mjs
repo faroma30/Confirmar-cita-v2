@@ -3,8 +3,8 @@
 // sin ubicación fuera, solo los tramos que falten o hayan cambiado) y lo guarda como ruta del técnico, de modo que él lo
 // ve igual al abrir Mis rutas. Consume del MISMO piloto y de los mismos límites (1.000 créditos y 200 consultas al día).
 // Solo el Administrador: la función Edge y la base lo comprueban otra vez (Master y técnicos reciben 403).
-import { addressDiagnostics, legDetails, officialAddressData, routeFingerprint, routeSources } from "./my-routes-cloud.mjs?v=3routes38";
-import { keepRecord, pendingRecord, persistableRecord, recordFrom } from "./my-routes-saved.mjs?v=3routes38";
+import { addressDiagnostics, legDetails, officialAddressData, routeFingerprint, routeSources } from "./my-routes-cloud.mjs?v=3routes39";
+import { keepRecord, pendingRecord, persistableRecord, recordFrom } from "./my-routes-saved.mjs?v=3routes39";
 
 const MENSAJES = {
   401: "La sesión ha caducado. Vuelve a iniciar sesión.",
