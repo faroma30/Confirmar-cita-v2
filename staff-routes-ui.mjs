@@ -1,20 +1,22 @@
-// CONFIRMAR_CITAS-048: «Ver Mis rutas» de un técnico para el Administrador y los jefes de equipo (Master).
-// SOLO LECTURA: lee la función `cc_staff_technician_route_day` (hoy y mañana) y pinta lo que el técnico ya calculó
-// con las mismas reglas de Mis rutas (cadena de actividades, huellas de cada tramo, hora de salida y de llegada).
-// No calcula nada, no llama a ningún proveedor ni gasta créditos, y no guarda nada en el dispositivo.
-// Privacidad: el Administrador lo ve todo. El jefe de equipo ve las horas, pero NO las direcciones privadas del
-// técnico (domicilio, recogida de llaves, Tourline: salen como «Casa», «Recogida de llaves»…) ni, por ahora, las de
-// las citas (hoy un jefe de equipo no las ve en ninguna pantalla: ver MASTER_VE_DIRECCIONES_DE_CITAS).
+// CONFIRMAR_CITAS-048/049: «Ver Mis rutas» de un técnico para el Administrador y los jefes de equipo (Master).
+// Lee (hoy y mañana) y pinta lo que el técnico ya calculó con las mismas reglas de Mis rutas (cadena de actividades,
+// huellas de cada tramo, hora de salida y de llegada). No guarda nada en el dispositivo.
+// Privacidad: el Administrador lo ve todo (función `cc_staff_technician_route_day`). El jefe de equipo ve las citas con su
+// dirección y los tiempos de cada tramo, pero las direcciones PRIVADAS del técnico (domicilio, recogida de llaves, Tourline)
+// no salen de la base: su función (`cc_master_technician_route_day`) solo le da marcas fijas («Casa», «Recogida de llaves»…)
+// y el casado de cada tramo con el cálculo guardado lo hace la base (`cc_master_route_leg_results`).
+// Solo el Administrador tiene «Calcular ruta» (049): hace el cálculo del técnico con los mismos límites del piloto.
 // Lo cargado se borra de la pantalla al cerrar el cuadro, cambiar de día o cerrar sesión.
 import {
   arrivalAfter, buildLegs, combineActivities, formatRouteLocation, homeArrival, locationlessEdits,
   recommendedDeparture, shortAddress, validateRouteLocation,
-} from "./my-routes.mjs?v=3routes37";
-import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord } from "./my-routes-saved.mjs?v=3routes37";
+} from "./my-routes.mjs?v=3routes38";
+import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes38";
+import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes38";
 
-// El encargo 048 decía que el jefe de equipo ya ve las direcciones de las citas, pero hoy no es así
-// (`cc_master_team_appointments` no las devuelve). Hasta que el Director lo confirme, no se enseñan.
-export const MASTER_VE_DIRECCIONES_DE_CITAS = false;
+// Decisión del Director (nota 1 del encargo 049, 03/12/2026 10:06): el jefe de equipo ve las direcciones de las citas igual
+// que el Administrador (solo de su equipo, hoy y mañana). Lo que no ve nunca son las direcciones privadas del técnico.
+export const MASTER_VE_DIRECCIONES_DE_CITAS = true;
 
 const NO_CALCULADO = {
   privacy: "Dirección excluida por privacidad", incomplete: "La dirección está incompleta",
@@ -44,7 +46,7 @@ function add(parent, tag, text = "", className = "") {
  * @returns {Promise<{activities:object[], outside:Set<string>, legs:object[], estimates:(object|null)[], rows:(object|null)[],
  *   departure:object|null, homecoming:object|null, latest:number, preferences:object}>}
  */
-export async function buildStaffRoute(technicianId, data) {
+export async function buildStaffRoute(technicianId, data, { resolve = null } = {}) {
   const locations = data?.locations ?? {};
   const margin = Number.isInteger(locations.margin) && locations.margin >= 0 && locations.margin <= 180 ? locations.margin : 10;
   const preferences = { margin, home: ubicacion(locations.home), keys: ubicacion(locations.keys), tourline: ubicacion(locations.tourline) };
@@ -55,10 +57,26 @@ export async function buildStaffRoute(technicianId, data) {
   const outside = locationlessEdits(activities);
   const routed = outside.size ? combineActivities(appointments, ignored, preferences, new Map(outside)) : activities;
   const legs = buildLegs(formatRouteLocation(preferences.home), routed);
-  const signatures = await Promise.all(legs.map(leg => legSignatures(technicianId, leg)));
   const records = new Map();
-  for (const saved of lista(data?.legs).slice(0, 101).map(persistableRecord).filter(Boolean)) absorbRecord(records, saved);
-  const rows = legs.map((_, index) => lookupRecord(records, signatures[index], false));
+  let signatures = [];
+  let rows;
+  if (resolve) {
+    // Jefe de equipo: la base casa cada tramo con lo guardado (sin enviarle huellas ni direcciones privadas).
+    const answers = legs.length ? await resolve(legs.map(signatureTexts)) : [];
+    if (!Array.isArray(answers) || answers.length !== legs.length) throw new Error("respuesta no válida");
+    rows = answers.map(answer => {
+      if (!answer || typeof answer !== "object") return null;
+      const { match, ...rest } = answer;
+      const record = persistableRecord({ a: "0".repeat(64), s: "0".repeat(64), ...rest });
+      if (!record) return null;
+      const { a, s, ...visible } = record;
+      return match === true ? visible : visible.d !== undefined ? { ...visible, corrected: true } : null;
+    });
+  } else {
+    signatures = await Promise.all(legs.map(leg => legSignatures(technicianId, leg)));
+    for (const saved of lista(data?.legs).slice(0, 101).map(persistableRecord).filter(Boolean)) absorbRecord(records, saved);
+    rows = legs.map((_, index) => lookupRecord(records, signatures[index], false));
+  }
   const estimates = rows.map(row => row && row.d !== undefined
     ? { durationSeconds: row.d, distanceMeters: row.m, calculatedAt: row.t } : null);
   const firstStop = activities.find(item => !item.skipped && !outside.has(item.key));
@@ -66,11 +84,13 @@ export async function buildStaffRoute(technicianId, data) {
     ? recommendedDeparture(legs[0].to.time, estimates[0].durationSeconds, preferences.margin) : null;
   const homecoming = legs.length ? homeArrival(activities, estimates[legs.length - 1]) : null;
   const latest = Math.max(0, ...rows.filter(Boolean).map(row => Date.parse(row.t)));
-  return { activities, outside, legs, estimates, rows, departure, homecoming, latest, preferences };
+  return { activities, outside, legs, estimates, rows, departure, homecoming, latest, preferences, signatures, records };
 }
 
-export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, now = () => new Date() }) {
+export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invoke = null, confirmAction = null, now = () => new Date() }) {
   let target = null;
+  let current = null;
+  let calculating = false;
   let day = 0;
   let generation = 0;
   let built = false;
@@ -95,10 +115,14 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, now =
   function clearView() {
     $("staffRoutesList").replaceChildren();
     $("staffRoutesNotice").textContent = "";
+    $("staffRoutesResult").textContent = "";
+    current = null;
+    $("staffRoutesCalculate").classList.add("hidden");
   }
   function cleanup() {
     generation++;
     target = null;
+    calculating = false;
     day = 0;
     clearView();
     $("staffRoutesDays").replaceChildren();
@@ -125,8 +149,13 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, now =
     };
     const calculated = estimates.filter(Boolean).length;
     const dayText = day === 0 ? "hoy" : "mañana";
+    // Solo el Administrador puede recalcular la ruta del técnico (Master y técnicos, nunca).
+    $("staffRoutesCalculate").classList.toggle("hidden", !(isAdmin && legs.length && invoke));
+    $("staffRoutesCalculate").disabled = calculating;
     if (!activities.length) { $("staffRoutesNotice").textContent = `${technicianName} no tiene actividades ${dayText}.`; return; }
-    $("staffRoutesNotice").textContent = calculated ? "" : "Sin ruta calculada: el técnico aún no ha calculado sus desplazamientos de este día.";
+    $("staffRoutesNotice").textContent = calculated ? ""
+      : isAdmin ? "Sin ruta calculada: puedes calcularla con «Calcular ruta»."
+        : "Sin ruta calculada: el técnico aún no ha calculado sus desplazamientos de este día.";
     const homeClock = homecoming && homecoming.time + (homecoming.dayOffset > 0 ? " (día siguiente)" : "");
 
     const summary = add(list, "article", "", "appointment-card route-summary");
@@ -183,14 +212,16 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, now =
     }
   }
 
-  async function load() {
+  async function load(message = "") {
     if (!staff() || !target) return;
     const run = ++generation;
     const technician = target;
     clearView();
     $("staffRoutesNotice").textContent = "Cargando la ruta…";
-    const { data, error } = await rpc("cc_staff_technician_route_day", {
-      p_technician_id: technician.user_id, p_work_date: dateOf(day),
+    const date = dateOf(day);
+    const master = role() === "master";
+    const { data, error } = await rpc(master ? "cc_master_technician_route_day" : "cc_staff_technician_route_day", {
+      p_technician_id: technician.user_id, p_work_date: date,
     });
     if (run !== generation || !staff()) return;
     if (error || !data || typeof data !== "object") {
@@ -198,10 +229,45 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, now =
       return;
     }
     let route;
-    try { route = await buildStaffRoute(technician.user_id, data); }
+    try {
+      route = await buildStaffRoute(technician.user_id, data, master ? {
+        resolve: async texts => {
+          const { data: results, error: failed } = await rpc("cc_master_route_leg_results",
+            { p_technician_id: technician.user_id, p_work_date: date, p_legs: texts });
+          if (failed) throw new Error("sin casado");
+          return results;
+        },
+      } : {});
+    }
     catch { if (run === generation) $("staffRoutesNotice").textContent = "No se pudo mostrar la ruta."; return; }
     if (run !== generation || !staff()) return;
+    current = { route, date, technicianId: technician.user_id, name: technician.display_name };
     render(route, technician.display_name);
+    if (message) $("staffRoutesResult").textContent = message;
+  }
+
+  async function calculate() {
+    if (role() !== "admin" || !staff() || !target || !current || calculating || !invoke) return;
+    const { route, date, technicianId, name } = current;
+    const requested = legsToRequest(route);
+    if (!requested.length) {
+      $("staffRoutesResult").textContent = "La ruta de este día ya está calculada: no hay nada que recalcular.";
+      return;
+    }
+    const dayText = day === 0 ? "hoy" : "mañana";
+    if (confirmAction && !confirmAction(`Se calcularán ${requested.length} tramos de la ruta de ${name} (${dayText}). `
+      + "Consume créditos del piloto de rutas (límites: 1.000 créditos y 200 consultas al día, plan gratuito). ¿Continuar?")) return;
+    const run = generation;
+    calculating = true;
+    $("staffRoutesCalculate").disabled = true;
+    $("staffRoutesResult").textContent = "Calculando la ruta…";
+    const result = await calculateStaffRoute({ invoke, rpc, adminId: getUser()?.id, technicianId, date, route, now });
+    if (run !== generation) return;
+    calculating = false;
+    $("staffRoutesCalculate").disabled = false;
+    if (result.status === "error") { $("staffRoutesResult").textContent = result.message; return; }
+    const wait = result.retryAfterSeconds ? ` Espera ${Math.ceil(result.retryAfterSeconds / 60)} min para el siguiente cálculo.` : "";
+    await load(`Ruta calculada: ${result.calculated} de ${result.requested} tramos pedidos. El técnico la verá al abrir Mis rutas.${wait}`);
   }
 
   async function open(technician) {
@@ -222,6 +288,7 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, now =
       if (built) return;
       built = true;
       $("staffRoutesClose").addEventListener("click", close);
+      $("staffRoutesCalculate").addEventListener("click", () => void calculate());
       $("staffRoutesDialog").addEventListener("close", cleanup);
     },
   };

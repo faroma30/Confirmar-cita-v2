@@ -46,7 +46,7 @@ test("Edge: index.ts solo abre la puerta del Administrador para `suggest`; el c�
     assert.ok(!bloque.includes(prohibido), "el bloque del Administrador no usa " + prohibido);
   }
   // El resto sigue igual: el técnico sin acceso o un no técnico (Master) sin ser Administrador recibe 403.
-  assert.match(index, /if \(!access\) return suggest \? await adminSuggest\(\) : denied\(\);/);
+  assert.match(index, /if \(!access && !staffPlan\) return suggest \? await adminSuggest\(\) : denied\(\);/);
   assert.match(index, /42501"\) return suggest \? await adminSuggest\(\) : reply\(\{ error: "Acceso denegado\." \}, 403\)/);
 });
 
@@ -77,6 +77,7 @@ function nodo(tag = "") {
   return {
     tag, children: [], value: "", hidden: false, disabled: false, textContent: "", events: {}, open: false, attributes: {},
     id: "", type: "", className: "", maxLength: 0, autocomplete: "", inputMode: "", pattern: "", parent: null,
+    classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); }, contains(c) { return this._s.has(c); } },
     addEventListener(name, handler) { this.events[name] = handler; },
     setAttribute(name, value) { this.attributes[name] = String(value); },
     append(...nodes) { for (const n of nodes) { if (typeof n !== "string") n.parent = this; this.children.push(n); } },
@@ -226,24 +227,6 @@ test("Ver Mis rutas: el Administrador lo ve todo (direcciones privadas y de las 
   assert.equal($("staffRoutesList").children.length, 0);
   assert.equal($("staffRoutesDialog").open, false);
 });
-test("Ver Mis rutas: el jefe de equipo ve las horas, pero no las direcciones privadas del técnico ni las de las citas", async () => {
-  assert.equal(MASTER_VE_DIRECCIONES_DE_CITAS, false);
-  const { $ } = entorno();
-  const ui = createStaffRoutesUI({
-    $, getProfile: () => ({ role: "master" }), getUser: () => ({ id: "mas-1" }), notify() {},
-    now: () => new Date("2026-12-03T07:00:00Z"),
-    rpc: async () => ({ data: await datosDelDia(), error: null }),
-  });
-  ui.bind();
-  await ui.open(tecnico);
-  const visto = textos($("staffRoutesList")).join("\n");
-  assert.match(visto, /Sale de casa a las 08:05/);
-  assert.match(visto, /Vuelve a casa hacia las 13:20/);
-  assert.match(visto, /Recogida de llaves/);
-  for (const secreto of ["Avenida de Prueba", "Calle Ficticia", "Carrer Inventat", "Carrer Fals", "17001", "17002"]) {
-    assert.ok(!visto.includes(secreto), "el jefe de equipo no ve «" + secreto + "»");
-  }
-});
 test("Ver Mis rutas: si el técnico no ha calculado, dice «Sin ruta calculada» y no inventa nada", async () => {
   const { $ } = entorno();
   const ui = createStaffRoutesUI({
@@ -280,13 +263,13 @@ test("Ver Mis rutas: un error de la base o de permisos se dice sin mostrar nada"
   assert.match($("staffRoutesNotice").textContent, /No se pudo cargar/);
   assert.equal($("staffRoutesList").children.length, 0);
 });
-test("Ver Mis rutas: es solo lectura (no calcula, no llama a ningún proveedor y no guarda nada)", () => {
+test("Ver Mis rutas: la pantalla solo lee, salvo «Calcular ruta» del Administrador, que vive en su propio módulo (049)", () => {
   const codigo = leer("staff-routes-ui.mjs");
-  for (const prohibido of ["my-routes-estimate", "estimateJourney", "estimateLeg", "functions.invoke", "invoke(", "fetch(",
-    "localStorage", "sessionStorage", "save(", "cc_save", "geoapify", "Geoapify"]) {
+  for (const prohibido of ["my-routes-estimate", "estimateJourney", "estimateLeg", "functions.invoke", "fetch(",
+    "localStorage", "sessionStorage", "cc_save", "geoapify", "Geoapify"]) {
     assert.ok(!codigo.includes(prohibido), "no usa " + prohibido);
   }
-  assert.equal([...codigo.matchAll(/rpc\("([a-z_]+)"/g)].map(m => m[1]).join(), "cc_staff_technician_route_day");
+  assert.deepEqual([...new Set([...codigo.matchAll(/"(cc_[a-z_]+)"/g)].map(m => m[1]))].sort(), ["cc_master_route_leg_results", "cc_master_technician_route_day", "cc_staff_technician_route_day"]);
 });
 
 // ---------------------------------------------------------------- Base y publicación

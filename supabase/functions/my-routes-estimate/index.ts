@@ -3,6 +3,7 @@ import { autocompleteQuery, autocompleteStreets, calculateJourney, journeyAddres
 import { canAutocomplete, homeOptIn, parseActivityEdits, parseOnly, routeAccess } from "./policy.mjs";
 import { pilotStopRejection } from "./pilot-control.mjs";
 import { adminSuggestRejection } from "./admin-suggest.mjs";
+import { adminRouteInputs, adminRouteRejection, adminRouteTarget } from "./admin-route.mjs";
 import { confirmPilotStopped, ensurePilotRenewed, renewalFields } from "./pilot-renewal.mjs";
 import { blockCause, chargeRefusal, remainingWait } from "./block-cause.mjs";
 
@@ -38,7 +39,7 @@ Deno.serve(async (request: Request) => {
   const allowedKeys = control ? ["operation", "expectedActor"] : suggest
     ? ["operation", "query", "municipality", "postalCode", "expectedActor"] : autocomplete
     ? ["operation", "query", "kind", "expectedActor"]
-    : ["date", "fingerprint", "expectedActor", "edits", "useHome", "only"];
+    : ["date", "fingerprint", "expectedActor", "edits", "useHome", "only", "technicianId"];
   if (Object.keys(input).some(key => !allowedKeys.includes(key))) return invalid();
   // CONFIRMAR_CITAS-022: the saved home is always used (Director's decision; replaces the opt-in of the 015).
   // `useHome` is still accepted for compatibility with 3routes17 (a boolean); any other type is invalid.
@@ -81,14 +82,29 @@ Deno.serve(async (request: Request) => {
       return reply({ suggestions: await suggestAddresses(input, { fetcher: fetch, signal: request.signal }) });
     } catch { return disabled(); }
   };
+  // CONFIRMAR_CITAS-049: un Administrador activo puede pedir el cálculo de la ruta de UN técnico (hoy o mañana) con los
+  // mismos límites del piloto. Sin `technicianId` (el camino del técnico) nada de esto se usa. Master y técnicos: 403.
+  let staffPlan: { preferences: Record<string, unknown>; appointments: unknown[]; ignored: unknown[] } | null = null;
+  if (input.technicianId !== undefined) {
+    const technicianId = adminRouteTarget(input.technicianId);
+    if (!technicianId || control || suggest || autocomplete) return invalid();
+    const rejection = await adminRouteRejection(() => auth.client.rpc("cc_my_profile"), auth.claims);
+    if (rejection) return reply(rejection.body, rejection.status);
+    // Solo para el Administrador (la base lo vuelve a comprobar): agenda, ubicaciones y cálculo guardado del técnico.
+    const day = await auth.client.rpc("cc_staff_technician_route_day", { p_technician_id: technicianId, p_work_date: input.date });
+    if (day.error) return day.error.code === "42501" ? denied() : day.error.code === "22023" ? invalid() : disabled();
+    staffPlan = adminRouteInputs(day.data);
+    if (!staffPlan) return disabled();
+  }
   const access = routeAccess(Deno.env.get("MY_ROUTES_GEOAPIFY_ACCESS"), auth.user.id);
-  if (!access) return suggest ? await adminSuggest() : denied();
+  if (!access && !staffPlan) return suggest ? await adminSuggest() : denied();
   if (autocomplete && (Deno.env.get("MY_ROUTES_GEOAPIFY_AUTOCOMPLETE_APPROVED") !== "yes"
     || !canAutocomplete(access, input.kind))) return denied();
 
   try {
     // This caller-scoped RPC checks active technician status, team membership and session revocation.
-    const prefs = await auth.client.rpc("cc_my_route_locations_v2", { p_expected_technician_id: auth.user.id });
+    const prefs = staffPlan ? { data: staffPlan.preferences, error: null }
+      : await auth.client.rpc("cc_my_route_locations_v2", { p_expected_technician_id: auth.user.id });
     if (prefs.error?.code === "42501") return suggest ? await adminSuggest() : reply({ error: "Acceso denegado." }, 403);
     if (prefs.error || !prefs.data || !Object.hasOwn(prefs.data, "home")) return disabled();
 
@@ -114,9 +130,9 @@ Deno.serve(async (request: Request) => {
     let only: Set<number> | undefined;
     if (!autocomplete) {
       const date = { p_work_date: input.date };
-      const [jobs, ignored] = await Promise.all([
-        auth.client.rpc("cc_my_appointments", date), auth.client.rpc("cc_my_ignored_interventions", date),
-      ]);
+      const [jobs, ignored] = staffPlan
+        ? [{ data: staffPlan.appointments, error: null }, { data: staffPlan.ignored, error: null }]
+        : await Promise.all([auth.client.rpc("cc_my_appointments", date), auth.client.rpc("cc_my_ignored_interventions", date)]);
       if (jobs.error || ignored.error || !Array.isArray(jobs.data) || !Array.isArray(ignored.data)) return disabled();
       // All route stops come from the caller's actual agenda and preferences.
       let legacy: string[] = [];

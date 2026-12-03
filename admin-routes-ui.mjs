@@ -1,6 +1,6 @@
 import { dateOffset, madridDate } from "./agenda-parity.mjs";
 import { appendCancellationReason } from "./cancellation-reason.mjs?v=3bi1";
-import { filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes37";
+import { filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes38";
 
 const STATUS = { pending: "Pendiente", confirmed: "Confirmada", cancelled: "Cancelada" };
 const timeText = (value) => value ? new Date(value).toLocaleString("es-ES", { timeZone: "Europe/Madrid" }) : "—";

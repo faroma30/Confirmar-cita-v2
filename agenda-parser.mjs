@@ -94,6 +94,44 @@ export function parseOracleInstallations(text, keywords = ["kit hogar", "kit bá
   return { installations, ignored };
 }
 
+// CONFIRMAR_CITAS-049: actividades ya leídas del script de TOA (`parseToaRoute`) con la MISMA forma que devuelve
+// `parseOracleInstallations`, para guardarlas por el mismo camino (instalaciones y actividades no confirmables, con
+// las mismas reglas de tipo, teléfono y dirección). Sin referencia de prospecto: la identidad es fecha, hora, población y tipo.
+export function agendaFromActivities(rows, keywords = ["kit hogar", "kit básico", "kit basico", "kit negocio", "kit premium"]) {
+  const installations = [];
+  const ignored = [];
+  const normalizedKeywords = (Array.isArray(keywords) ? keywords : [])
+    .filter(keyword => typeof keyword === "string")
+    .map(keyword => normalizeText(keyword.trim()))
+    .filter(Boolean);
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const time = String(row.time ?? "").padStart(5, "0");
+    const end = String(row.end_time ?? "").padStart(5, "0");
+    const range = row.end_time && validClock.test(time) && validClock.test(end) && end >= time ? { end_time: end } : {};
+    const type = String(row.type ?? "").trim();
+    const normalizedType = normalizeText(type);
+    const isInstallation = !serviceType.test(normalizedType)
+      && normalizedKeywords.some(keyword => normalizedType.includes(keyword));
+    const phone = normalizePhone(row.phone ?? "");
+    const population = normalizePopulation(row.population ?? "");
+    const fullAddress = cleanAddress(row.full_address ?? "");
+    const postalCode = String(row.postal_code ?? "");
+    if (isInstallation) {
+      const entry = { time, ...range, type, kind: "installation", prospect_ref: null, phone, population,
+        full_address: fullAddress, postal_code: postalCode, issues: [] };
+      const phoneDigits = phone.replace(/\D/g, "");
+      if (phoneDigits.length < 9 || phoneDigits.length > 15) entry.issues.push("Teléfono no válido");
+      if (!population) entry.issues.push("Población no detectada");
+      if (!fullAddress) entry.issues.push("Dirección no detectada");
+      installations.push(entry);
+    } else {
+      ignored.push({ time, ...range, type: type || "Tipo no detectado", customer_name: String(row.customer_name ?? ""),
+        phone, population, full_address: fullAddress, postal_code: postalCode });
+    }
+  }
+  return { installations, ignored };
+}
+
 export function normalizePhoneForWhatsApp(value) {
   const phone = normalizePhone(value);
   if (!phone) return "";

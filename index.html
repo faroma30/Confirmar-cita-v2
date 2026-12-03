@@ -4,25 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e5e6f">
-  <meta name="app-build" content="3routes37">
+  <meta name="app-build" content="3routes38">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://qbjydrltoxysydujtyns.supabase.co; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
   <title>EnRuta · Acceso de equipo</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3routes37">
-  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes37">
-  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes37">
+  <link rel="manifest" href="./manifest.webmanifest?v=3routes38">
+  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes38">
+  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes38">
   <meta name="apple-mobile-web-app-title" content="EnRuta">
-  <link rel="stylesheet" href="./app.css?v=3routes37">
-  <link rel="stylesheet" href="./agenda.css?v=3routes37">
-  <link rel="stylesheet" href="./admin-directory.css?v=3routes37">
-  <link rel="stylesheet" href="./tool-categories.css?v=3routes37">
+  <link rel="stylesheet" href="./app.css?v=3routes38">
+  <link rel="stylesheet" href="./agenda.css?v=3routes38">
+  <link rel="stylesheet" href="./admin-directory.css?v=3routes38">
+  <link rel="stylesheet" href="./tool-categories.css?v=3routes38">
 </head>
 <body>
   <main class="shell">
     <header class="header hero">
       <button id="reportError" class="hero-report hidden" type="button" aria-label="Reportar error" title="Reportar error"><span aria-hidden="true">⚠</span><span class="report-label">Reportar error</span><span id="reportUnreadBadge" class="report-badge hidden" aria-label="Respuestas nuevas"></span></button>
       <div class="hero-inner">
-        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes37" alt="EnRuta" width="210" height="74">
+        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes38" alt="EnRuta" width="210" height="74">
         <h1>EnRuta<span id="runningBuild" class="running-build"></span></h1>
       </div>
       <div class="hero-actions">
@@ -174,9 +174,11 @@
       </dialog>
       <dialog id="staffRoutesDialog" class="app-dialog" aria-labelledby="staffRoutesTitle">
         <h2 id="staffRoutesTitle">Mis rutas del técnico</h2>
-        <p class="fine">Solo lectura: es la ruta que el técnico ya tiene calculada en Mis rutas (hoy y mañana). Verla no recalcula nada ni gasta créditos. Las direcciones privadas del técnico solo las ve el Administrador.</p>
+        <p class="fine">Es la ruta que el técnico ya tiene calculada en Mis rutas (hoy y mañana). Verla no recalcula nada ni gasta créditos. Las direcciones privadas del técnico (domicilio, recogida de llaves y Tourline) solo las ve el Administrador. Solo el Administrador puede calcular la ruta del técnico, y consume del mismo piloto de rutas.</p>
         <div id="staffRoutesDays" class="dialog-actions"></div>
+        <div class="dialog-actions"><button id="staffRoutesCalculate" class="button primary hidden" type="button">Calcular ruta</button></div>
         <p id="staffRoutesNotice" class="muted" role="status"></p>
+        <p id="staffRoutesResult" class="muted" role="status"></p>
         <div id="staffRoutesList" class="appointment-list"></div>
         <div class="dialog-actions">
           <button id="staffRoutesClose" class="button secondary" type="button">Cerrar</button>
@@ -215,17 +217,6 @@
               <button id="myRoutesOpenSettings" class="button secondary" type="button" aria-controls="myRoutesSettingsPanel"><span aria-hidden="true">⚙️</span> Ajustes</button>
             </div>
             <div class="agenda-controls"><label for="myRoutesDate">Fecha de la ruta</label><input id="myRoutesDate" type="date"></div>
-            <div class="agenda-controls">
-              <button id="myRoutesPasteToa" class="button secondary" type="button" hidden>Pegar ruta de TOA</button>
-              <button id="myRoutesToaDrop" class="button secondary" type="button" hidden>Quitar la ruta de TOA</button>
-            </div>
-            <div id="myRoutesToaBox" class="subpanel" hidden>
-              <label for="myRoutesToaText">Ruta de TOA copiada con el script</label>
-              <textarea id="myRoutesToaText" rows="5" maxlength="120000" autocomplete="off" spellcheck="false"></textarea>
-              <p id="myRoutesToaNotice" class="muted" role="status"></p>
-              <button id="myRoutesToaLoad" class="button primary" type="button">Cargar ruta</button>
-              <button id="myRoutesToaCancel" class="button secondary" type="button">Cancelar</button>
-            </div>
             <p>Al abrir Google Maps se comparte con él la dirección de esa cita.</p>
             <p id="myRoutesNotice" class="muted" role="status"></p>
             <div id="myRoutesPilotControls" class="agenda-controls" hidden>
@@ -289,9 +280,18 @@
         <div class="agenda-stats" id="appointmentStats"></div>
         <div class="agenda-import">
           <button id="importClipboard" class="button primary" type="button">📋 Importar desde Oracle</button>
+          <button id="importToaText" class="button primary hidden" type="button">📋 TOA · Texto</button>
+          <button id="importToaScript" class="button primary hidden" type="button">📋 TOA · Script</button>
           <button id="nextAppointment" class="button primary" type="button">📲 WhatsApp · siguiente pendiente</button>
           <button id="deleteAgendaDay" class="button danger" type="button">🗑️ Borrar día</button>
         </div>
+        <section id="toaScriptBox" class="subpanel hidden">
+          <p id="toaScriptIntro">No se pudo leer el portapapeles. Pega aquí la ruta que copiaste con el script de TOA («Copiar ruta») y pulsa «Cargar».</p>
+          <label for="toaScriptText">Ruta copiada con el script de TOA</label>
+          <textarea id="toaScriptText" rows="5" maxlength="120000" autocomplete="off" spellcheck="false" placeholder="Pega aquí la ruta de TOA"></textarea>
+          <p id="toaScriptSummary" class="muted" role="status"></p>
+          <div class="agenda-import"><button id="toaScriptLoad" class="button secondary" type="button">Cargar</button><button id="toaScriptImport" class="button primary hidden" type="button">Importar</button><button id="toaScriptCancel" class="button secondary" type="button">Cancelar</button></div>
+        </section>
         <section id="manualImport" class="subpanel hidden">
           <p id="manualImportIntro">El portapapeles no está disponible. Pega aquí el texto que copiaste de Oracle Field Service y pulsa «Procesar instalaciones».</p>
           <label for="oracleText">Texto copiado de Oracle Field Service</label>
@@ -439,8 +439,8 @@
       </dialog>
     </section>
   </main>
-  <script src="./config.js?v=3routes37"></script>
-  <script src="./startup-status.js?v=3routes37"></script>
-  <script type="module" src="./app.js?v=3routes37"></script>
+  <script src="./config.js?v=3routes38"></script>
+  <script src="./startup-status.js?v=3routes38"></script>
+  <script type="module" src="./app.js?v=3routes38"></script>
 </body>
 </html>

@@ -32,6 +32,9 @@ export async function legSignatures(actorId, leg) {
   const [a, s] = await Promise.all(signatureParts(actorId, leg).map(digest));
   return { a, s };
 }
+// CONFIRMAR_CITAS-049: los cuatro textos de los que salen las dos huellas (mismo orden que `signatureParts`). El jefe de
+// equipo los manda a la base, que cambia las marcas de las direcciones privadas por las reales y calcula ella las huellas.
+export const signatureTexts = leg => [agendaPoint(leg.from), agendaPoint(leg.to), leg.from.address || "", leg.to.address || ""];
 // Sin base donde guardar, basta con comparar en memoria (sin huellas).
 export function memorySignatures(actorId, leg) {
   const [a, s] = signatureParts(actorId, leg).map(parts => JSON.stringify(parts));

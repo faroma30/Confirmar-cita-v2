@@ -1,8 +1,10 @@
-// CONFIRMAR_CITAS-046: importar una ruta de TOA (JSON `enruta-ruta-v1` o el antiguo `citafirme-ruta-v1`) a Mis rutas.
-// Todo ocurre en el navegador: no hay base de datos, ni servidor, ni red. Solo se conservan los campos
-// permitidos; el nombre, el teléfono y el DNI no se leen aunque vinieran en el texto.
+// CONFIRMAR_CITAS-046/049: leer una ruta de TOA (JSON `enruta-ruta-v2`, `enruta-ruta-v1` o el antiguo `citafirme-ruta-v1`).
+// Todo ocurre en el navegador: aquí no hay base de datos, ni servidor, ni red. Solo se conservan los campos
+// permitidos. Desde el 049 la ruta se importa a la agenda de «Confirmar» («TOA · Script»), no a Mis rutas.
+// El formato v2 añade el nombre y el teléfono del cliente (el v1 no los trae y, si vinieran, no se leen);
+// el DNI y cualquier texto libre no se leen nunca.
 
-// Lista de técnicos que ven «Pegar ruta de TOA». ÚNICO sitio: para ampliarla basta con añadir un código.
+// Lista de técnicos que ven «TOA · Texto» y «TOA · Script» en Confirmar. ÚNICO sitio: para ampliarla basta con añadir un código.
 export const TOA_PASTE_ALLOWED_CODES = Object.freeze(["Q04780"]);
 
 export function toaPasteAllowed(code) {
@@ -11,7 +13,7 @@ export function toaPasteAllowed(code) {
   return Boolean(normalized) && TOA_PASTE_ALLOWED_CODES.includes(normalized);
 }
 
-export const TOA_FORMATS = Object.freeze(["enruta-ruta-v1", "citafirme-ruta-v1"]);
+export const TOA_FORMATS = Object.freeze(["enruta-ruta-v2", "enruta-ruta-v1", "citafirme-ruta-v1"]);
 export const TOA_MAX_TEXT = 120_000;
 export const TOA_MAX_ACTIVITIES = 60;
 export const TOA_FRAGMENT_KEY = "toa";
@@ -29,6 +31,8 @@ const ALIASES = {
   postalCode: ["postalCode", "codigoPostal", "codigo_postal", "cp"],
   locality: ["locality", "localidad", "municipality", "poblacion", "population"],
   address: ["address", "direccion", "street", "calle"],
+  customerName: ["customerName", "nombreCliente", "nombre_cliente", "clientName"],
+  phone: ["phone", "telefono", "tlf"],
 };
 const LIST_ALIASES = ["activities", "actividades"];
 const FORMAT_ALIASES = ["format", "formato", "schema"];
@@ -58,6 +62,21 @@ function cleanTime(value, required) {
   return `${match[1].padStart(2, "0")}:${match[2]}`;
 }
 
+// Teléfono del cliente: solo dígitos (con un + inicial opcional), de 9 a 15 cifras; si no, se descarta el campo.
+function cleanPhone(value) {
+  if (value === undefined || value === null || value === "") return "";
+  if (typeof value !== "string" || value.length > 40) throw new Error("invalid");
+  const digits = value.replace(/\D/g, "");
+  if (digits.length < 9 || digits.length > 15 || !/^[+\d\s().-]+$/.test(value)) return "";
+  return (value.trim().startsWith("+") ? "+" : "") + digits;
+}
+
+// Nombre del cliente: letras, espacios y signos de nombre; sin cifras (no puede ser un teléfono ni un DNI).
+function cleanPersonName(value) {
+  const text = cleanText(value, 80);
+  return /^[\p{L}][\p{L} .'’-]*$/u.test(text) ? text : "";
+}
+
 export function parseToaRoute(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("No hay ninguna ruta de TOA para cargar. Copia la ruta con el botón «Copiar ruta» del script.");
   if (input.length > TOA_MAX_TEXT) throw new Error("El texto es demasiado largo para ser una ruta de TOA.");
@@ -69,7 +88,7 @@ export function parseToaRoute(input) {
   }
   const format = pick(data, FORMAT_ALIASES);
   if (!TOA_FORMATS.includes(format)) {
-    throw new Error("Formato no reconocido. Se esperaba «enruta-ruta-v1» o «citafirme-ruta-v1».");
+    throw new Error("Formato no reconocido. Se esperaba «enruta-ruta-v2» o «enruta-ruta-v1».");
   }
   const list = pick(data, LIST_ALIASES);
   if (!Array.isArray(list) || !list.length) throw new Error("La ruta de TOA no trae ninguna actividad.");
@@ -95,8 +114,12 @@ export function parseToaRoute(input) {
       const street = cleanText(pick(item, ALIASES.address), 200);
       const postal = cleanText(pick(item, ALIASES.postalCode), 20).replace(/\s+/g, "");
       const locality = cleanText(pick(item, ALIASES.locality), 100);
+      // Solo el formato v2 trae nombre y teléfono del cliente.
+      const v2 = format === "enruta-ruta-v2";
+      const customerName = v2 ? cleanPersonName(pick(item, ALIASES.customerName)) : "";
+      const phone = v2 ? cleanPhone(pick(item, ALIASES.phone)) : "";
       rows.push({
-        type, time, end_time: endTime || null,
+        type, time, end_time: endTime || null, customer_name: customerName, phone,
         // Sin calle no hay dirección: comida, desplazamientos, alianzas y recogidas quedan «sin ubicación».
         full_address: street, postal_code: street && /^\d{5}$/.test(postal) ? postal : "",
         population: street ? locality : "",
