@@ -11,7 +11,7 @@ declare
   v_lease uuid := '00000000-0000-4000-8000-0000000000a4';
   v_parado boolean; v_ultimo text; v_nombre text;
 begin
-  update confirmar_citas.route_pilot_budget set actor = v_actor, lease = v_lease, stopped = false where singleton is true;
+  update confirmar_citas.route_pilot_budget set actor = v_actor, lease = v_lease, operation = 'route', stopped = false where singleton is true;
   foreach v_nombre in array array['geoapify_geocoding_timeout', 'geoapify_geocoding_unavailable', 'geoapify_routing_timeout',
       'geoapify_routing_unavailable', 'geoapify_autocomplete_timeout', 'geoapify_autocomplete_unavailable', 'timeout', 'quota'] loop
     if public.cc_route_pilot_report(v_actor, v_lease, v_nombre) is not true then

@@ -85,7 +85,10 @@ test("nombres del último error del piloto: paso y proveedor, sin direcciones; l
   assert.equal(FAULT_NAMES.length, 6);
   for (const nombre of FAULT_NAMES) assert.ok(pilotErrorNames[nombre], nombre + " tiene su texto en la web");
   const sql = leer("supabase/migrations/20261203180000_pilot_fault_names_054.sql");
-  const permitidos = [...sql.slice(sql.indexOf("p_error not in ("), sql.indexOf(") then return false")).matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
+  const lista = trozo => [...trozo.matchAll(/'([a-z_]+)'/g)].map(m => m[1]).sort();
+  const permitidos = lista(sql.slice(sql.indexOf("p_error not in ("), sql.indexOf(") then return false")));
+  const restriccion = lista(sql.slice(sql.indexOf("check (last_error = any (array["), sql.indexOf("]));")));
+  assert.deepEqual(restriccion, permitidos, "la restricción de la tabla admite los mismos nombres que la función");
   assert.deepEqual(permitidos.sort(), ["geoapify_autocomplete_timeout", "geoapify_autocomplete_unavailable", "geoapify_geocoding_timeout",
     "geoapify_geocoding_unavailable", "geoapify_routing_timeout", "geoapify_routing_unavailable", "provider_limited", "provider_unavailable",
     "quota", "route_estimate_exceeded", "timeout"].sort());
@@ -102,12 +105,18 @@ test("migración 054: solo cambia `cc_route_pilot_report`, con vuelta atrás y p
   assert.match(codigo, /^\s*begin;/);
   assert.match(codigo, /commit;\s*$/);
   assert.equal(codigo.match(/create or replace function/g).length, 1);
-  assert.doesNotMatch(codigo, /\b(alter|drop|insert|delete|truncate|grant|revoke|create table|create policy)\b/i);
+  // Solo toca la restricción de last_error de la fila única del piloto y la función; nada más.
+  assert.equal(codigo.match(/\balter table\b/gi).length, 2);
+  assert.equal(codigo.match(/alter table confirmar_citas\.route_pilot_budget (?:drop|add) constraint route_pilot_budget_last_error_check/g).length, 2);
+  assert.doesNotMatch(codigo, /\b(insert|delete|truncate|grant|revoke|create table|create policy|drop table|drop function)\b/i);
+  assert.match(codigo, /set local lock_timeout = '5s';/);
   assert.equal(sql.split("-- >>> cuerpo").length, 2);
   assert.equal(sql.split("-- <<< cuerpo").length, 2);
   const vuelta = leer("supabase/rollback/rollback_20261203180000_pilot_fault_names_054.sql");
   assert.match(vuelta, /'quota', 'provider_limited', 'provider_unavailable', 'route_estimate_exceeded', 'timeout'\n  \) then return false/);
-  assert.doesNotMatch(vuelta, /geoapify_/);
+  assert.doesNotMatch(vuelta.replace(/--.*$/gm, "").replace("like 'geoapify\\_%'", ""), /geoapify_/);
+  assert.match(vuelta, /set last_error = case when last_error like '%\\_timeout' then 'timeout' else 'provider_unavailable' end/);
+  assert.match(vuelta, /alter table confirmar_citas\.route_pilot_budget add constraint route_pilot_budget_last_error_check check \(last_error = any \(array\[\n  'quota', 'provider_limited', 'provider_unavailable', 'route_estimate_exceeded', 'timeout'\n\]\)\);/);
   const original = leer("supabase/migrations/20261120050000_route_pilot_applied_reference.sql");
   assert.ok(original.includes("update confirmar_citas.route_pilot_budget\n    set last_error = p_error, last_error_at = clock_timestamp(),\n        stopped = stopped or p_error in ('provider_limited', 'route_estimate_exceeded')"));
   const prueba = leer("supabase/tests/isolated/pilot-fault-names-054-isolated.sql");
