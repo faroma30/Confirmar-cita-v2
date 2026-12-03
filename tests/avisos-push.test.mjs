@@ -483,7 +483,7 @@ test("mensajes del service worker y apertura desde el aviso", async () => {
 
 test("app.js engancha el alta, la baja al cerrar sesión y la publicación incluye los archivos nuevos", () => {
   const app = read("app.js");
-  assert.match(app, /from "\.\/push-ui\.mjs\?v=3routes36"/);
+  assert.match(app, /from "\.\/push-ui\.mjs\?v=3routes37"/);
   assert.match(app, /pushUI\.bind\(\)/);
   assert.match(app, /void pushUI\.refresh\(\);/);
   const signOut = app.slice(app.indexOf('$("signOut").addEventListener'), app.indexOf('$("masterOwnTab")'));

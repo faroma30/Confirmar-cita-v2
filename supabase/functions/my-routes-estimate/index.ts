@@ -2,6 +2,7 @@ import { currentUser, jsonResponse, preflightOrReject, serviceClient } from "../
 import { autocompleteQuery, autocompleteStreets, calculateJourney, journeyAddresses, journeyFingerprint, providerPlan, suggestAddresses, suggestQuery } from "./core.mjs";
 import { canAutocomplete, homeOptIn, parseActivityEdits, parseOnly, routeAccess } from "./policy.mjs";
 import { pilotStopRejection } from "./pilot-control.mjs";
+import { adminSuggestRejection } from "./admin-suggest.mjs";
 import { confirmPilotStopped, ensurePilotRenewed, renewalFields } from "./pilot-renewal.mjs";
 import { blockCause, chargeRefusal, remainingWait } from "./block-cause.mjs";
 
@@ -71,15 +72,24 @@ Deno.serve(async (request: Request) => {
       return reply({ ...status.data, enabled, ...renewalFields(status.data) });
     } catch { return disabled(); }
   }
+  // CONFIRMAR_CITAS-048: un Administrador activo puede usar SOLO `suggest` (CartoCiudad, sin Geoapify, sin piloto,
+  // sin reservar nada) para escribir las direcciones de un técnico. Master y técnicos siguen exactamente como antes.
+  const adminSuggest = async () => {
+    const rejection = await adminSuggestRejection(() => auth.client.rpc("cc_my_profile"), auth.claims);
+    if (rejection) return reply(rejection.body, rejection.status);
+    try {
+      return reply({ suggestions: await suggestAddresses(input, { fetcher: fetch, signal: request.signal }) });
+    } catch { return disabled(); }
+  };
   const access = routeAccess(Deno.env.get("MY_ROUTES_GEOAPIFY_ACCESS"), auth.user.id);
-  if (!access) return denied();
+  if (!access) return suggest ? await adminSuggest() : denied();
   if (autocomplete && (Deno.env.get("MY_ROUTES_GEOAPIFY_AUTOCOMPLETE_APPROVED") !== "yes"
     || !canAutocomplete(access, input.kind))) return denied();
 
   try {
     // This caller-scoped RPC checks active technician status, team membership and session revocation.
     const prefs = await auth.client.rpc("cc_my_route_locations_v2", { p_expected_technician_id: auth.user.id });
-    if (prefs.error?.code === "42501") return reply({ error: "Acceso denegado." }, 403);
+    if (prefs.error?.code === "42501") return suggest ? await adminSuggest() : reply({ error: "Acceso denegado." }, 403);
     if (prefs.error || !prefs.data || !Object.hasOwn(prefs.data, "home")) return disabled();
 
     if (suggest) {

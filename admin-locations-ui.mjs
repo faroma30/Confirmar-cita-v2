@@ -1,20 +1,25 @@
 // CONFIRMAR_CITAS-046: el Administrador ve y edita las direcciones guardadas de un técnico (domicilio, recogida de
 // llaves y Tourline / Recogida de material). Solo el rol Administrador: lo comprueban este módulo y, sobre todo, las
 // dos funciones de la base (`cc_admin_technician_locations` y `cc_admin_save_technician_locations`), que rechazan
-// a cualquier otro rol. Sin autocompletado: la búsqueda de calles de Mis rutas es de la función del técnico y no
-// admite al Administrador; aquí se escriben a mano, con las mismas validaciones que Mis rutas.
-import { routeLocationFields, routeLocationKinds, validateRouteLocation } from "./my-routes.mjs?v=3routes36";
+// a cualquier otro rol. CONFIRMAR_CITAS-048: con el mismo asistente de direcciones que Mis rutas (sugerencias de
+// CartoCiudad con su pueblo; al elegir, rellena calle, número, población, provincia y código postal). La búsqueda
+// pasa por la función `my-routes-estimate`, que solo admite al Administrador activo en esa acción (`suggest`). Los
+// campos escritos a mano siguen funcionando, con las mismas validaciones que Mis rutas.
+import { routeLocationFields, routeLocationKinds, validateRouteLocation } from "./my-routes.mjs?v=3routes37";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes37";
 
 const KIND_LABELS = { home: "Domicilio", keys: "Recogida de llaves (MRW)", tourline: "Tourline / Recogida de material" };
 const FIELD_LABELS = { street: "Calle o vía", number: "Número o S/N", municipality: "Población o municipio", province: "Provincia (opcional)", postalCode: "Código postal (opcional)" };
 
-export function createAdminLocationsUI({ $, rpc, getProfile, getUser, notify }) {
+export function createAdminLocationsUI({ $, rpc, getProfile, getUser, notify, autocomplete = null }) {
   let target = null;
   let generation = 0;
   let saving = false;
   let built = false;
   const admin = () => getProfile()?.role === "admin" && Boolean(getUser()?.id);
   const inputs = Object.fromEntries(routeLocationKinds.map(kind => [kind, {}]));
+  const assistants = new Map();
+  const clearAssistants = () => { for (const clear of assistants.values()) clear(); };
 
   function build() {
     if (built) return;
@@ -45,11 +50,21 @@ export function createAdminLocationsUI({ $, rpc, getProfile, getUser, notify }) 
       clear.textContent = "Limpiar ubicación";
       clear.addEventListener("click", () => {
         if (saving) return;
+        clearAssistants();
         fill(kind, null);
         message("Guarda los cambios para eliminar esta ubicación.");
       });
       set.append(clear);
       holder.append(set);
+      if (autocomplete) {
+        assistants.set(kind, bindAddressAssistant({
+          fields: inputs[kind],
+          search: (query, signal) => autocomplete(query, signal),
+          eligible: () => Boolean(admin() && target && !saving && $("adminLocationsDialog").open && !$("adminLocationsForm").hidden),
+          cancelOthers: () => { for (const [other, close] of assistants) if (other !== kind) close(); },
+          document,
+        }));
+      }
     }
   }
   function fill(kind, location) {
@@ -59,6 +74,7 @@ export function createAdminLocationsUI({ $, rpc, getProfile, getUser, notify }) 
   // Las direcciones privadas no se quedan en la página al cerrar (botón, Escape o cierre de sesión).
   function cleanup() {
     generation++;
+    clearAssistants();
     target = null;
     saving = false;
     for (const kind of routeLocationKinds) fill(kind, null);

@@ -1,4 +1,4 @@
-import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes36";
+import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes37";
 
 export async function routeFingerprint(legs) {
   const addresses = [legs[0].from.address, ...legs.map(leg => leg.to.address)];
@@ -170,15 +170,16 @@ export function createCloudRouteAutocomplete({ invoke, getActor }) {
 // la respuesta es un error y el asistente deja escribir a mano.
 const suggestionText = /^[\p{L}\p{N}][\p{L}\p{N} .\u2019'ºª/-]*$/u;
 const suggestionTown = /^[\p{L}][\p{L} .\u2019'-]*$/u;
-export function createCloudAddressSuggest({ invoke, getActor }) {
+// CONFIRMAR_CITAS-048: `role` es el rol que puede buscar (técnico en Mis rutas; Administrador en «Direcciones» de un técnico).
+export function createCloudAddressSuggest({ invoke, getActor }, { role = "technician" } = {}) {
   return async ({ query, municipality = "", postalCode = "" }, signal) => {
     const actor = getActor();
-    if (signal?.aborted || !actor?.id || actor.role !== "technician") return [];
+    if (signal?.aborted || !actor?.id || actor.role !== role) return [];
     const body = { operation: "suggest", query, expectedActor: actor.id,
       ...(municipality ? { municipality } : {}), ...(/^\d{5}$/.test(postalCode) ? { postalCode } : {}) };
     const { data, error } = await invoke("my-routes-estimate", { body, signal });
     const current = getActor();
-    if (signal?.aborted || current?.id !== actor.id || current.role !== "technician") return [];
+    if (signal?.aborted || current?.id !== actor.id || current.role !== role) return [];
     if (error || !Array.isArray(data?.suggestions)) throw new Error("No se pudieron cargar sugerencias.");
     return data.suggestions.slice(0, 6).filter(item =>
       typeof item?.street === "string" && item.street.length <= 200 && suggestionText.test(item.street)

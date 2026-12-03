@@ -65,6 +65,7 @@ jobs:
             push-ui.mjs
             release-update.mjs
             settings-navigation.mjs
+            staff-routes-ui.mjs
             toa-import.mjs
             wifi-ocr-report-submit.mjs
             wifi-ocr-report.mjs
