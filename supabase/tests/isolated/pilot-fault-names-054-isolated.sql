@@ -9,7 +9,7 @@ do $ensayo$
 declare
   v_actor uuid := '00000000-0000-4000-8000-000000000054';
   v_lease uuid := '00000000-0000-4000-8000-0000000000a4';
-  v_parado boolean; v_ultimo text; v_nombre text;
+  v_parado boolean; v_ultimo text; v_nombre text; v_ok boolean;
 begin
   update confirmar_citas.route_pilot_budget set actor = v_actor, lease = v_lease, operation = 'route', stopped = false where singleton is true;
   foreach v_nombre in array array['geoapify_geocoding_timeout', 'geoapify_geocoding_unavailable', 'geoapify_routing_timeout',
@@ -35,8 +35,10 @@ begin
     raise exception 'ensayo: otro actor u otra reserva no deberian poder anotar';
   end if;
   -- Los dos nombres que detienen el piloto lo siguen deteniendo.
-  if public.cc_route_pilot_report(v_actor, v_lease, 'provider_limited') is not true
-     or not (select stopped from confirmar_citas.route_pilot_budget where singleton is true) then
+  -- La llamada y la lectura de `stopped` van en sentencias separadas: en una sola, la lectura usa la foto anterior a la llamada.
+  v_ok := public.cc_route_pilot_report(v_actor, v_lease, 'provider_limited');
+  select stopped into v_parado from confirmar_citas.route_pilot_budget where singleton is true;
+  if v_ok is not true or v_parado is not true then
     raise exception 'ensayo: provider_limited deberia detener el piloto';
   end if;
 end
