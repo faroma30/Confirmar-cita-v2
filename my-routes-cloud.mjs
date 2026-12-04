@@ -1,4 +1,4 @@
-import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes39";
+import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes40";
 
 export async function routeFingerprint(legs) {
   const addresses = [legs[0].from.address, ...legs.map(leg => leg.to.address)];
@@ -15,7 +15,9 @@ export const legDetails = new Set(["privacy", "incomplete", "missing_number", "s
 export const addressDiagnostics = new Set(["no_results", "street_mismatch", "municipality_mismatch", "postcode_mismatch",
   "number_mismatch", "ambiguous", "missing_number", "missing_street",
   // CONFIRMAR_CITAS-054: dirección sin número de portal: se calculó con la calle.
-  "no_number"]);
+  "no_number",
+  // CONFIRMAR_CITAS-056: la calle no se encontró en ninguna parte: se calculó con el centro de la población.
+  "town_center"]);
 // Origen de cada dirección (CONFIRMAR_CITAS-020; campo opcional `sources`).
 export const routeSources = new Set(["cartociudad", "geoapify"]);
 

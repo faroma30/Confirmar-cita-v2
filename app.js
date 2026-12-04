@@ -1,27 +1,27 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes39";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes39";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes40";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes40";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes39";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes39";
-import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaSummary } from "./toa-import.mjs?v=3routes39";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes39";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes39";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes39";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes39";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes39";
-import { createPushUI } from "./push-ui.mjs?v=3routes39";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes39";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes39";
-import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes39";
-import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes39";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes39";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes39";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes39";
-import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes39";
-import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes39";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes39";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes39";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes39";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes40";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes40";
+import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes40";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes40";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes40";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes40";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes40";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes40";
+import { createPushUI } from "./push-ui.mjs?v=3routes40";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes40";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes40";
+import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes40";
+import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes40";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes40";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes40";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes40";
+import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes40";
+import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes40";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes40";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes40";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes40";
 
 const $ = (id) => document.getElementById(id);
 // CONFIRMAR_CITAS-046/049: «Enviar a EnRuta» del script de TOA abre la app con la ruta en el fragmento (#toa=…).
@@ -103,7 +103,7 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes39";
+const APP_BUILD = "3routes40";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -1591,7 +1591,8 @@ async function saveParsedAgenda(parsed, afterSaved) {
 // solo para los códigos de la lista de toa-import.mjs. El resto de usuarios sigue viendo «Importar desde Oracle».
 // Desde el 054 se importa DIRECTAMENTE (sin resumen ni «Importar») y, en el iPhone, no se lee el portapapeles (iOS
 // enseña el globo «Pegar/Buscar» y no devuelve nada): se abre el cuadro grande para «Mantener pulsado → Pegar».
-const toaImportAllowed = () => activeProfile?.role === "technician" && toaPasteAllowed(readToaCode(activeUser?.id));
+const toaImportAllowed = () => activeProfile?.role === "technician"
+  && (toaPasteAllowed(readToaCode(activeUser?.id)) || toaPasteAllowedUser(activeUser?.id));
 const isIos = () => /iP(?:hone|ad|od)/.test(navigator.userAgent ?? "")
   || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let toaScriptRoute = null; // ruta leída SIN fecha, a la espera de que el técnico elija el día

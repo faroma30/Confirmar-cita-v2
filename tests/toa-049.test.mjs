@@ -148,7 +148,8 @@ test("«Confirmar»: dos botones solo para la lista de permitidos; el resto sigu
   assert.match(html, /<button id="importToaText" class="button primary hidden" type="button">📋 TOA · Texto<\/button>/);
   assert.match(html, /<button id="importToaScript" class="button primary hidden" type="button">📋 TOA · Script<\/button>/);
   const app = leer("app.js");
-  assert.match(app, /const toaImportAllowed = \(\) => activeProfile\?\.role === "technician" && toaPasteAllowed\(readToaCode\(activeUser\?\.id\)\);/);
+  // CONFIRMAR_CITAS-056: además del código de la lista, dos técnicos habilitados por su cuenta.
+  assert.match(app, /const toaImportAllowed = \(\) => activeProfile\?\.role === "technician"\s*&& \(toaPasteAllowed\(readToaCode\(activeUser\?\.id\)\) \|\| toaPasteAllowedUser\(activeUser\?\.id\)\);/);
   assert.match(app, /setVisible\("importClipboard", !allowed\);\s*setVisible\("importToaText", allowed\);\s*setVisible\("importToaScript", allowed\);/);
   // «TOA · Texto» es exactamente el importador de siempre.
   // CONFIRMAR_CITAS-054: en iOS no se lee el portapapeles (globo «Pegar/Buscar»): cuadro de pegado; en el resto, el de siempre.

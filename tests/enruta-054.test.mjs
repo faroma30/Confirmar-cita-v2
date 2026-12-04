@@ -167,7 +167,7 @@ test("«┤», «´», «’» y «`» son el apóstrofo: la dirección se busca
   for (const raro of ["┤", "´", "’", "`", "'"]) {
     const campos = streetFields(`CARRER D${raro}EN PROVA 3, 17599, PLATJA D${raro}ARO`);
     assert.ok(campos, raro);
-    assert.equal(campos.city, "Platja d'Aro", raro);
+    assert.equal(campos.city, "Castell-Platja d'Aro", raro); // 056: nombre oficial del municipio
     assert.match(campos.street, /D'en Prova|d'en Prova/i, raro);
   }
   const ruta = parseToaRoute(JSON.stringify({ format: "enruta-ruta-v2", date: "2026-12-04", activities: [
@@ -231,7 +231,7 @@ test("acceso: todo técnico activo (también los nuevos); la lista solo acota el
 
 register(new URL("./fixtures/edge-hooks.mjs", import.meta.url));
 let handler = null;
-const entorno = {};
+const entorno = { MY_ROUTES_POSITION_CACHE: "no" }; // 056: la memoria de posiciones se prueba aparte
 globalThis.Deno = { serve: h => { handler = h; }, env: { get: nombre => entorno[nombre] } };
 await import("../supabase/functions/my-routes-estimate/index.ts");
 assert.equal(typeof handler, "function");
@@ -456,9 +456,9 @@ test("sesión: un fallo del servidor (5xx) al comprobar la sesión no la cierra;
   assert.doesNotMatch(leer("release-update.mjs"), /signOut|removeItem|localStorage|sessionStorage/);
 });
 
-test("versión 3routes39 publicada en la web y ninguna referencia a la anterior", () => {
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes39">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes39";/);
+test("versión 3routes40 publicada en la web y ninguna referencia a la anterior", () => {
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes40">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes40";/);
   for (const archivo of fs.readdirSync(new URL("../", import.meta.url)).filter(nombre => /\.(?:mjs|js|html)$/.test(nombre))) {
     assert.doesNotMatch(leer(archivo), /3routes38/, archivo);
   }

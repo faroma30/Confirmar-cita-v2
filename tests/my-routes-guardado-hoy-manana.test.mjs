@@ -57,7 +57,7 @@ async function server(state) {
   const client = { rpc: async name => ({ error: null, data: name === "cc_my_route_locations_v2" ? prefs
     : name === "cc_my_appointments" ? state.agenda : state.ignored }) };
   const env = { MY_ROUTES_GEOAPIFY_KEY: "clave-ficticia", MY_ROUTES_GEOAPIFY_APPROVED: "yes", MY_ROUTES_GEOAPIFY_MANUAL_FREE_PILOT: "yes",
-    MY_ROUTES_GEOAPIFY_ACCESS: JSON.stringify({ [TECH]: "home-and-activities" }), MY_ROUTES_CARTOCIUDAD: "no" };
+    MY_ROUTES_GEOAPIFY_ACCESS: JSON.stringify({ [TECH]: "home-and-activities" }), MY_ROUTES_CARTOCIUDAD: "no", MY_ROUTES_POSITION_CACHE: "no" };
   const scope = {
     Deno: { env: { get: name => env[name] }, serve: fn => { serve = fn; } },
     jsonResponse: (_, body, status = 200) => ({ body, status }), preflightOrReject: () => null,

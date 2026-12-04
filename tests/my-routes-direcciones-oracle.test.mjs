@@ -238,8 +238,9 @@ test("cada código de detalle (servidor)", async () => {
     missing_street: ["17599, VILAFICTICIA", []],
   };
   // CONFIRMAR_CITAS-054: «S/N» ya no es un fallo (se busca la calle: `no_number`, tramo «aprox.»); `missing_number` queda
-  // en la lista por compatibilidad con la web y la función anteriores, pero ya no se produce.
-  assert.deepEqual([...Object.keys(casos), "missing_number", "no_number"].sort(), [...ADDRESS_DIAGNOSTICS].sort());
+  // en la lista por compatibilidad con la web y la función anteriores, pero ya no se produce. `town_center` (056) se prueba
+  // en tests/enruta-056.test.mjs (necesita CartoCiudad).
+  assert.deepEqual([...Object.keys(casos), "missing_number", "no_number", "town_center"].sort(), [...ADDRESS_DIAGNOSTICS].sort());
   assert.deepEqual([...addressDiagnostics].sort(), [...ADDRESS_DIAGNOSTICS].sort(), "la app y el servidor comparten los códigos");
   for (const [codigo, [address, rows]] of Object.entries(casos)) {
     const { diagnostics, details } = await run(address, rows);

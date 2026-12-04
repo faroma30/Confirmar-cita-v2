@@ -8,6 +8,10 @@ import { adminRouteInputs, adminRouteRejection, adminRouteTarget } from "./admin
 import { confirmPilotStopped, ensurePilotRenewed, renewalFields } from "./pilot-renewal.mjs";
 import { blockCause, chargeRefusal, remainingWait } from "./block-cause.mjs";
 
+// CONFIRMAR_CITAS-056: posiciones ya encontradas (solo en la memoria de esta instancia, 6 h, como mucho 500; nunca en la base ni en
+// los registros). Una dirección localizada no se vuelve a buscar en cada cálculo.
+const positionCache = new Map();
+
 Deno.serve(async (request: Request) => {
   const preflight = preflightOrReject(request);
   if (preflight) return preflight;
@@ -210,6 +214,7 @@ Deno.serve(async (request: Request) => {
       };
       const estimates = await calculateJourney(addresses, {
         ...context, only, reasons, details, diagnostics, approx, sources, officials, suggestions, cartociudad,
+        positionCache: Deno.env.get("MY_ROUTES_POSITION_CACHE") === "no" ? undefined : positionCache,
         // The pilot budget ran out after some legs: the partial result is returned and recorded as before.
         onPilotLimit: () => { failure = "quota"; },
         // CONFIRMAR_CITAS-054: una dirección que no se pudo buscar solo deja sin calcular sus tramos; se anota el paso y

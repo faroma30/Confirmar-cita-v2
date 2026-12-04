@@ -108,10 +108,21 @@ export function sameStreet(left, right) {
   return bare !== "" && bare === withoutArticles(b.name);
 }
 
+// CONFIRMAR_CITAS-056: Oracle/TOA escriben el nombre corriente del núcleo («Platja d'Aro») y el mapa oficial el del
+// municipio («Castell-Platja d'Aro»). Solo nombres que no admiten dudas: se buscan con el oficial y se comparan como
+// el mismo municipio (también con el que devuelve el buscador).
+const OFFICIAL_MUNICIPALITIES = new Map([
+  ["platja d aro", "Castell-Platja d'Aro"], ["castell platja d aro", "Castell-Platja d'Aro"],
+  ["playa de aro", "Castell-Platja d'Aro"], ["castillo playa de aro", "Castell-Platja d'Aro"],
+]);
+export function officialMunicipality(value) {
+  return OFFICIAL_MUNICIPALITIES.get(normalized(value)) ?? field(value);
+}
+
 // Municipality equal without accents, apostrophes or leading articles ("Campdevanol" / "Campdevànol").
 export function sameMunicipality(left, right) {
-  const a = normalized(left);
-  const b = normalized(right);
+  const a = normalized(officialMunicipality(left));
+  const b = normalized(officialMunicipality(right));
   if (!a || !b) return false;
   return a === b || (withoutArticles(a) !== "" && withoutArticles(a) === withoutArticles(b));
 }
@@ -150,7 +161,7 @@ export function streetFields(address, { noNumber = false } = {}) {
   const postcode = locality.groups.postcode || separatePostal;
   const { city, province } = locality.groups;
   return {
-    street: street.name, housenumber: portal, ...(postcode ? { postcode } : {}), city: municipalityName(city),
+    street: street.name, housenumber: portal, ...(postcode ? { postcode } : {}), city: officialMunicipality(municipalityName(city)),
     ...(province ? { province } : {}), country: "España", filter: "countrycode:es", limit: "5",
   };
 }
@@ -164,17 +175,38 @@ class RouteFailure extends Error {
   }
 }
 
-function contextFor({ charge, apiKey, fetcher = fetch, signal, manualFreePilot, cartociudad = null }) {
+function contextFor({ charge, apiKey, fetcher = fetch, signal, manualFreePilot, cartociudad = null, geocodingTimeoutMs }) {
   // CONFIRMAR_CITAS-020: CartoCiudad only when the caller turns it on (the handler does; older tests do not).
   // `timeoutMs` can only lower the 5 s limit per call (the tests use it to simulate a slow service).
   const carto = cartociudad ? {
     fetcher: cartociudad.fetcher ?? fetch, onFailure: cartociudad.onFailure, off: false, calls: 0,
     timeoutMs: Math.min(CARTOCIUDAD_TIMEOUT_MS, Math.max(1, Number(cartociudad.timeoutMs) || CARTOCIUDAD_TIMEOUT_MS)),
   } : null;
-  return { charge, apiKey, fetcher, signal, manualFreePilot, carto, nextRequestAt: 0, deadline: Date.now() + 55000 };
+  // `geocodingTimeoutMs` solo puede bajar el límite de 8 s por búsqueda (las pruebas simulan así un buscador lento).
+  const geocodingMs = Math.min(8000, Math.max(1, Number(geocodingTimeoutMs) || 8000));
+  return { charge, apiKey, fetcher, signal, manualFreePilot, carto, geocodingMs, nextRequestAt: 0, deadline: Date.now() + 55000 };
 }
 
+// CONFIRMAR_CITAS-056: una búsqueda de direcciones que agota el tiempo (no un fallo de red, ni un 401/403/429) se repite
+// UNA vez si queda tiempo; como mucho dos reintentos por cálculo. El reintento se cobra al piloto como cualquier otra
+// consulta (1 crédito) y no sube ningún límite.
+export const POSITION_CACHE_MS = 6 * 3600_000;
+export const POSITION_CACHE_MAX = 500;
+const GEOCODING_RETRIES_MAX = 2;
+const GEOCODING_RETRY_MIN_LEFT_MS = 12000;
 async function readProvider(path, params, credits, context) {
+  try { return await readProviderOnce(path, params, credits, context); }
+  catch (error) {
+    const retry = path === "geocode/search" && error instanceof RouteFailure && error.status === 503 && !error.providerLimited
+      && error.diagnostic?.kind === "timeout" && !context.signal?.aborted && (context.retries ?? 0) < GEOCODING_RETRIES_MAX
+      && context.deadline - Date.now() > GEOCODING_RETRY_MIN_LEFT_MS;
+    if (!retry) throw error;
+    context.retries = (context.retries ?? 0) + 1;
+    return readProviderOnce(path, params, credits, context);
+  }
+}
+
+async function readProviderOnce(path, params, credits, context) {
   const wait = Math.max(0, context.nextRequestAt - Date.now());
   if (wait) await new Promise(resolve => setTimeout(resolve, wait));
   if (context.signal?.aborted || Date.now() >= context.deadline) throw new RouteFailure(503);
@@ -189,7 +221,7 @@ async function readProvider(path, params, credits, context) {
   let timeout;
   try {
     context.nextRequestAt = Date.now() + 320;
-    timeout = AbortSignal.timeout(Math.max(1, Math.min(stage === "geocoding" ? 8000 : 3500, context.deadline - Date.now())));
+    timeout = AbortSignal.timeout(Math.max(1, Math.min(stage === "geocoding" ? context.geocodingMs : 3500, context.deadline - Date.now())));
     const signal = context.signal ? AbortSignal.any([timeout, context.signal]) : timeout;
     response = await context.fetcher(url, { redirect: "error", signal });
   } catch {
@@ -296,7 +328,7 @@ export function missReason(results, fields, limit = 5) {
 // Geoapify fields are compared in memory; neither the response, the address text nor any coordinate
 // is returned or logged.
 export const ADDRESS_DIAGNOSTICS = ["no_results", "street_mismatch", "municipality_mismatch", "postcode_mismatch",
-  "number_mismatch", "ambiguous", "missing_number", "missing_street", "no_number"];
+  "number_mismatch", "ambiguous", "missing_number", "missing_street", "no_number", "town_center"];
 
 // How far the closest result got: 0 nothing, 1 another street, 2 the street in another area, 3 the street
 // in the area but not this portal (or not confirmed with enough confidence).
@@ -684,6 +716,33 @@ async function geocodeCarto(fields, context) {
   return { point: null, suggestions: [...candidates.values()].filter(name => !sameStreet(name, fields.street)), unknown };
 }
 
+// CONFIRMAR_CITAS-056: la calle no existe en el mapa oficial ni en el buscador: el centro de la población (solo CartoCiudad,
+// gratis, como mucho dos consultas) permite calcular el tramo, marcado «aprox.». Nunca se envía la calle ni el portal.
+const TOWN_TYPES = new Set(["municipio", "poblacion"]);
+async function geocodeTown(fields, context) {
+  const city = field(fields?.city);
+  if (!city || !context.carto) return null;
+  const province = fields.province || provinceFromPostcode(fields.postcode);
+  const pick = data => {
+    const points = new Map();
+    for (const row of cartoRows(data)) {
+      const point = cartoPoint(row);
+      if (!point || !TOWN_TYPES.has(row.type)) continue;
+      if (![row.muni, row.poblacion, row.address].some(name => sameMunicipality(field(name), city))) continue;
+      if (province && field(row.province) && !sameProvince(province, { county: row.province })) continue;
+      points.set(point.map(value => value.toFixed(4)).join(","), point);
+    }
+    return points.size === 1 ? [...points.values()][0] : null;
+  };
+  const first = await readCarto("findJsonp", { q: city }, context);
+  if (first === null) return null;
+  const found = pick(first);
+  if (found) return found;
+  const postcode = /^\d{5}$/u.test(field(fields.postcode)) ? field(fields.postcode) : "";
+  const second = await readCarto("candidates", { q: city, limit: "5", ...(postcode ? { cod_postal_filter: postcode } : {}) }, context);
+  return second === null ? null : pick(second);
+}
+
 async function geocode(fields, context) {
   const carto = await geocodeCarto(fields, context);
   // The approximate street position keeps its detail code (the portal is not in the official base).
@@ -921,13 +980,26 @@ export async function calculateJourney(addresses, options) {
   // como antes (se propagan).
   const recoverable = error => error instanceof RouteFailure && error.status === 503 && !error.providerLimited
     && !context.signal?.aborted;
+  // CONFIRMAR_CITAS-056: una posición ya encontrada no se vuelve a buscar mientras viva la memoria de la función (6 h).
+  const positionCache = options.positionCache ?? null;
+  async function cachedGeocode(fields) {
+    const key = JSON.stringify([fields.street, fields.housenumber, fields.postcode ?? "", fields.city, fields.province ?? ""]);
+    const hit = positionCache?.get(key);
+    if (hit && Date.now() - hit.at < POSITION_CACHE_MS) return { ...hit.outcome };
+    const outcome = await geocode(fields, context);
+    if (positionCache && outcome.point) {
+      if (positionCache.size >= POSITION_CACHE_MAX) positionCache.delete(positionCache.keys().next().value);
+      positionCache.set(key, { at: Date.now(), outcome: { ...outcome, suggestions: [] } });
+    }
+    return outcome;
+  }
   async function outcomeFor(address) {
     if (!points.has(address)) {
       const fields = streetFields(address, { noNumber: true });
       let outcome;
       if (!fields) outcome = { point: null, code: incompleteReason(address), diagnostic: unusableDiagnostic(address) };
       else {
-        try { outcome = await geocode(fields, context); }
+        try { outcome = await cachedGeocode(fields); }
         catch (error) {
           if (!recoverable(error)) throw error;
           options.onFault?.(error.diagnostic ?? { stage: "geocoding", kind: "deadline", http: null });
@@ -939,6 +1011,12 @@ export async function calculateJourney(addresses, options) {
           if (outcome.point) outcome = { ...outcome, approx: true, diagnostic: "no_number" };
           else if (!outcome.failed && outcome.code === "portal_not_found") outcome = { ...outcome, code: "missing_number", diagnostic: "missing_number" };
         }
+      }
+      // CONFIRMAR_CITAS-056: la calle no se encuentra en ninguna parte: centro de la población, tramo «aprox.» (el técnico
+      // puede corregirla a mano como siempre; se conservan las sugerencias).
+      if (fields && !outcome.point && !outcome.failed && outcome.code === "street_not_found") {
+        const centre = await geocodeTown(fields, context);
+        if (centre) outcome = { point: centre, code: null, diagnostic: "town_center", approx: true, source: "cartociudad", suggestions: outcome.suggestions };
       }
       points.set(address, outcome);
     }
@@ -998,7 +1076,7 @@ export async function calculateJourney(addresses, options) {
       // A street position (no portal in the official base): the leg is approximate and keeps its code.
       if (from.approx || to.approx) {
         approx[index] = true;
-        diagnostics[index] = (to.approx ? to : from).diagnostic;
+        diagnostics[index] = ([to, from].find(end => end.diagnostic === "town_center") ?? (to.approx ? to : from)).diagnostic;
       }
     }
   }
@@ -1047,7 +1125,7 @@ export async function calculateJourney(addresses, options) {
     const fields = outcome && streetFields(address);
     officials[index] = outcome?.point && outcome.official ? outcome.official : null;
     suggestions[index] = null;
-    if (outcome?.point || !fields || !outcome?.suggestions?.length) continue;
+    if ((outcome?.point && outcome.diagnostic !== "town_center") || !fields || !outcome?.suggestions?.length) continue;
     if (!checked.has(address)) checked.set(address, await locatableSuggestions(outcome.suggestions, fields, checks));
     if (checked.get(address).length) suggestions[index] = checked.get(address);
   }

@@ -10,9 +10,9 @@
 import {
   arrivalAfter, buildLegs, combineActivities, formatRouteLocation, homeArrival, locationlessEdits,
   recommendedDeparture, shortAddress, validateRouteLocation,
-} from "./my-routes.mjs?v=3routes39";
-import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes39";
-import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes39";
+} from "./my-routes.mjs?v=3routes40";
+import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes40";
+import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes40";
 
 // Decisión del Director (nota 1 del encargo 049, 03/12/2026 10:06): el jefe de equipo ve las direcciones de las citas igual
 // que el Administrador (solo de su equipo, hoy y mañana). Lo que no ve nunca son las direcciones privadas del técnico.
@@ -189,6 +189,7 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invok
         + (rows[index]?.ap === true ? " (aprox.)" : "")
         + (last ? "" : " desde " + (item.from.key ? "la cita anterior" : "casa")), "route-travel");
       if (rows[index]?.ap === true && rows[index]?.dg === "no_number") add(card, "p", "Calculado con la calle (sin número).", "fine");
+      if (rows[index]?.ap === true && rows[index]?.dg === "town_center") add(card, "p", "Aproximado: se usa el centro de la población (calle no encontrada).", "fine");
       const arrival = last ? homecoming : index === 0
         ? departure && arrivalAfter(departure.time, estimate.durationSeconds)
         : arrivalAfter(item.from.endTime, estimate.durationSeconds);

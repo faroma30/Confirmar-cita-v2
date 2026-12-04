@@ -7,6 +7,18 @@
 // Lista de técnicos que ven «TOA · Texto» y «TOA · Script» en Confirmar. ÚNICO sitio: para ampliarla basta con añadir un código.
 export const TOA_PASTE_ALLOWED_CODES = Object.freeze(["Q04780"]);
 
+// CONFIRMAR_CITAS-056: técnicos habilitados por su cuenta (identificador del perfil) cuando no se conoce su código de
+// matrícula (la base solo guarda su huella). Mismo efecto que un código de la lista: «TOA · Texto» y «TOA · Script».
+// El identificador de cuenta no es un secreto ni da acceso; el acceso a los datos lo decide siempre la base.
+export const TOA_PASTE_ALLOWED_USER_IDS = Object.freeze([
+  "8323593d-7371-4039-a12d-5aab0909cc75", // Abel Urbina Sagrera (técnico activo)
+  "51bd9409-9f2d-4ab2-b408-4123745a8cee", // Eloy Martínez Padilla (técnico activo)
+]);
+
+export function toaPasteAllowedUser(userId) {
+  return typeof userId === "string" && TOA_PASTE_ALLOWED_USER_IDS.includes(userId.trim().toLowerCase());
+}
+
 export function toaPasteAllowed(code) {
   if (typeof code !== "string") return false;
   const normalized = code.trim().replace(/[\s-]+/g, "").toUpperCase();

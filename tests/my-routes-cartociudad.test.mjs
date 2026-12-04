@@ -170,7 +170,9 @@ test("municipio solo o sin resultados: Geoapify como hoy (máximo 3 llamadas a C
   const r = await plan([casa, oracle("CARRER DEL ROURE 9"), oracle("CARRER DELS PINS 9"), oracle("CARRER NOU 7"), casa]);
   assert.deepEqual(r.estimates.map(e => e?.durationSeconds ?? null), [null, 1800, null, null]);
   assert.deepEqual(r.log, ["carto-find:roure", "carto-find:pins", "carto-candidates:pins", "carto-candidates:pins", "geo-estructurada:pins", "ruta",
-    "carto-find:nou", "carto-candidates:nou", "carto-candidates:nou", "geo-estructurada:nou", "geo-texto:nou"]);
+    "carto-find:nou", "carto-candidates:nou", "carto-candidates:nou", "geo-estructurada:nou", "geo-texto:nou",
+    // CONFIRMAR_CITAS-056: calle no encontrada en ninguna parte → centro de la población (2 consultas gratuitas a CartoCiudad).
+    "carto-find:vilaficticia", "carto-candidates:vilaficticia"]);
   assert.deepEqual(r.sources, [null, "cartociudad", "geoapify", null, null]);
   assert.deepEqual(r.details, ["privacy", null, "street_not_found", "privacy"]);
   assert.equal(r.diagnostics[2], "no_results");

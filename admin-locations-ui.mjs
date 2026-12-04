@@ -5,8 +5,8 @@
 // CartoCiudad con su pueblo; al elegir, rellena calle, número, población, provincia y código postal). La búsqueda
 // pasa por la función `my-routes-estimate`, que solo admite al Administrador activo en esa acción (`suggest`). Los
 // campos escritos a mano siguen funcionando, con las mismas validaciones que Mis rutas.
-import { routeLocationFields, routeLocationKinds, validateRouteLocation } from "./my-routes.mjs?v=3routes39";
-import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes39";
+import { routeLocationFields, routeLocationKinds, validateRouteLocation } from "./my-routes.mjs?v=3routes40";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes40";
 
 const KIND_LABELS = { home: "Domicilio", keys: "Recogida de llaves (MRW)", tourline: "Tourline / Recogida de material" };
 const FIELD_LABELS = { street: "Calle o vía", number: "Número o S/N", municipality: "Población o municipio", province: "Provincia (opcional)", postalCode: "Código postal (opcional)" };

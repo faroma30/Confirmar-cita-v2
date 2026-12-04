@@ -1,8 +1,8 @@
-import { editableAddress } from "./my-routes-address.mjs?v=3routes39";
-import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes39";
-import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes39";
-import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes39";
-import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes39";
+import { editableAddress } from "./my-routes-address.mjs?v=3routes40";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes40";
+import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes40";
+import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes40";
+import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes40";
 
 // CONFIRMAR_CITAS-027: ubicación de una corrección (calle tal como se escribe, con su tipo de vía), o null si
 // tiene caracteres que no se pueden enviar. Mismas reglas que «Editar» y que el servidor.
@@ -791,8 +791,10 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         if (otherAddress.has(detail) && leg.from.key && leg.from.address) failedKeys.add(leg.from.key);
       }
       const done = estimates.filter(Boolean).length;
+      // CONFIRMAR_CITAS-056: sin actividades ese día no se dice «falta dirección»: falta importar la agenda de ese día.
       if (explicit && calcNotice) calcNotice.textContent = !canEstimate
-        ? "No se envió la consulta. Se necesitan dos actividades consecutivas de Oracle con dirección completa."
+        ? (activities.length ? "No se envió la consulta. Se necesitan dos actividades consecutivas de Oracle con dirección completa."
+          : "No se envió la consulta: no hay actividades importadas para este día. Importa antes la ruta de ese día.")
         : calculationText(done, legs.length);
       // CONFIRMAR_CITAS-026: tarjetas simples (actividad, dirección y desplazamiento). Lo técnico y el tiempo
       // libre no se borran: quedan en «Más detalles», cerrado por defecto.
@@ -926,9 +928,12 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
             const diagnostic = diagnosticOf(leg);
             // CONFIRMAR_CITAS-054: dirección sin número de portal («S/N»): se calcula con la calle.
             if (diagnostic === "no_number") add(item, "p", "Calculado con la calle (sin número).").className = "fine";
+            // CONFIRMAR_CITAS-056: calle no encontrada: se calcula con el centro de la población y se puede corregir a mano.
+            if (diagnostic === "town_center") add(item, "p", "Aproximado: no se encontró la calle; se usa el centro de la población. Puedes corregir la dirección.").className = "fine";
             notes.push(diagnostic === "no_number" ? "aprox.: la dirección no tiene número de portal; se usa la calle."
+              : diagnostic === "town_center" ? "aprox.: no se encontró la calle; se usa el centro de la población."
               : "aprox.: la base oficial no tiene ese portal; se usa la calle.");
-            if (diagnostic && diagnostic !== "no_number") notes.push("detalle: " + diagnostic);
+            if (diagnostic && diagnostic !== "no_number" && diagnostic !== "town_center") notes.push("detalle: " + diagnostic);
           }
           for (const name of new Set([officialOf(leg, "from"), officialOf(leg, "to")].filter(Boolean))) {
             notes.push("calle oficial: " + name);
