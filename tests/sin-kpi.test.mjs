@@ -23,12 +23,12 @@ test("no queda «kpi» en ningún archivo ni nombre de la web (incluida la lista
   }
 });
 
-test("la barra de herramientas conserva sus dos pestañas, iguales, en dos columnas", () => {
+test("la barra de herramientas conserva EnRuta y Wifi Connect y suma Etiqueta QR (059), iguales, en tres columnas", () => {
   const html = read("index.html").replace(/\r\n/g, "\n");
   const nav = html.slice(html.indexOf('<nav id="toolCategories"'), html.indexOf('<section id="wifiConnectPanel"'));
   assert.deepEqual([...nav.matchAll(/<button id="(\w+)"[^>]*>([^<]+)<\/button>/g)].map(m => [m[1], m[2]]),
-    [["confirmarToolTab", "EnRuta"], ["wifiToolTab", "Wifi Connect"]]);
-  assert.match(read("tool-categories.css"), /\.tool-categories \{ display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    [["confirmarToolTab", "EnRuta"], ["wifiToolTab", "Wifi Connect"], ["labelToolTab", "Etiqueta QR"]]);
+  assert.match(read("tool-categories.css"), /\.tool-categories \{ display:grid; grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(read("app.js"), /setVisible\("toolCategories", allowed && !overlay\);/);
   for (const id of ["myRoutesTab", "myRoutesAgendaTab", "wifiConnectPanel"]) assert.ok(html.includes(`id="${id}"`), id);
 });

@@ -183,9 +183,9 @@ test("base: la migración guarda el rechazo, pausa creciente con tope, comprobac
   assert.match(ensayo.trim(), /rollback;$/);
 });
 
-test("versión 3routes43 y el módulo nuevo se publica", () => {
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes43">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes43";/);
+test("versión 3routes44 y el módulo nuevo se publica", () => {
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes44">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes44";/);
   assert.match(leer(".github/workflows/pages.yml"), /admin-pilot-panel\.mjs/);
   assert.match(leer("index.html"), /id="staffRoutesPilotStart"/);
 });

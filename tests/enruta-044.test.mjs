@@ -93,8 +93,9 @@ test("044 bloque 3: Wifi Connect solo se importa al tocar su pestaña o al volve
   assert.ok(!/^import .*wifi-connect/m.test(app), "sin import estático de wifi-connect");
   assert.match(app, /\$\("wifiToolTab"\)\.addEventListener\("click", \(\) => \{ void selectTool\("wifi"\); \}\);/);
   assert.match(app, /\$\("confirmarToolTab"\)\.addEventListener\("click", \(\) => \{ void selectTool\("confirmar"\); \}\);/);
-  assert.match(app, /void selectTool\(event\.state\?\.ccTool === "wifi" \? "wifi" : "confirmar", \{ push: false \}\);/);
-  assert.match(app, /const toolScroll = \{ confirmar: 0, wifi: 0 \};/);
+  // 059: la tercera pestaña «Etiqueta QR» se suma sin cambiar el comportamiento de las otras dos.
+  assert.match(app, /void selectTool\(\["wifi", "label"\]\.includes\(event\.state\?\.ccTool\) \? event\.state\.ccTool : "confirmar", \{ push: false \}\);/);
+  assert.match(app, /const toolScroll = \{ confirmar: 0, wifi: 0, label: 0 \};/);
   assert.match(app, /localStorage\.setItem\(toolStorageKey\(activeUser\.id\), tool\)/);
   assert.match(app, /localStorage\.removeItem\(toolStorageKey\(userId\)\)/);
 });

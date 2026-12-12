@@ -40,6 +40,10 @@ jobs:
             agenda.css
             admin-directory.css
             tool-categories.css
+            label-qr.css
+            label-qr-core.mjs
+            label-qr-reader.mjs
+            label-qr-ui.mjs
             admin-locations-ui.mjs
             admin-route-calc.mjs
             admin-pilot-panel.mjs

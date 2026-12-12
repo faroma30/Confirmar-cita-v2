@@ -1,0 +1,24 @@
+/* CONFIRMAR_CITAS-059: pestaña «Etiqueta QR». */
+#labelQrPanel { min-width:0; overflow:clip; }
+#labelQrPanel.hidden { display:none!important; }
+.labelqr-panel .hidden, .labelqr-full.hidden { display:none!important; }
+.labelqr-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0 14px; padding:5px; border:1px solid #e6e9ef; border-radius:16px; background:#f5f7fa; }
+.labelqr-tabs button { min-height:44px; border:0; border-radius:12px; background:transparent; color:#414a5b; font:inherit; font-weight:700; cursor:pointer; }
+.labelqr-tabs button[aria-pressed="true"] { color:#fff; background:#0e5e6f; }
+.labelqr-status { margin:8px 0; padding:10px 12px; border-radius:12px; background:#f5f7fa; color:#414a5b; }
+.labelqr-status[data-kind="ok"] { background:#e8f5ee; color:#14532d; }
+.labelqr-status[data-kind="error"] { background:#fdecec; color:#7f1d1d; }
+.labelqr-field { display:grid; gap:4px; margin:10px 0; font-weight:600; }
+.labelqr-field input, .labelqr-field textarea { min-height:44px; padding:8px 10px; border:1px solid #c9cfda; border-radius:10px; font:inherit; text-transform:uppercase; }
+.labelqr-field textarea { text-transform:none; font-family:ui-monospace, Consolas, monospace; }
+.labelqr-error { min-height:0; color:#b42318; font-weight:500; font-size:14px; }
+.labelqr-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
+.labelqr-result { display:grid; justify-items:center; gap:8px; margin-top:14px; }
+.labelqr-canvas { width:min(100%,320px); height:auto; image-rendering:pixelated; background:#fff; border:1px solid #e6e9ef; border-radius:8px; }
+.labelqr-caption { margin:0; font-weight:700; text-align:center; overflow-wrap:anywhere; }
+.labelqr-result > button { width:100%; }
+.labelqr-full { position:fixed; inset:0; z-index:1000; display:grid; align-content:center; justify-items:center; gap:14px; padding:16px; background:#fff; color:#000; }
+.labelqr-full-canvas { width:min(92vw,92vh,560px); height:auto; image-rendering:pixelated; background:#fff; }
+.labelqr-full-caption { margin:0; font-size:22px; font-weight:800; text-align:center; overflow-wrap:anywhere; }
+.labelqr-brightness { margin:0; color:#414a5b; }
+html.labelqr-fullscreen-open { overflow:hidden; }

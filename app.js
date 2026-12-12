@@ -1,27 +1,27 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes43";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes43";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes44";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes44";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes43";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes43";
-import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes43";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes43";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes43";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes43";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes43";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes43";
-import { createPushUI } from "./push-ui.mjs?v=3routes43";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes43";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes43";
-import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes43";
-import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes43";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes43";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes43";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes43";
-import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes43";
-import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes43";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes43";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes43";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes43";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes44";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes44";
+import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes44";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes44";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes44";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes44";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes44";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes44";
+import { createPushUI } from "./push-ui.mjs?v=3routes44";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes44";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes44";
+import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes44";
+import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes44";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes44";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes44";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes44";
+import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes44";
+import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes44";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes44";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes44";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes44";
 
 const $ = (id) => document.getElementById(id);
 // CONFIRMAR_CITAS-046/049: «Enviar a EnRuta» del script de TOA abre la app con la ruta en el fragmento (#toa=…).
@@ -103,13 +103,17 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes43";
+const APP_BUILD = "3routes44";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
 let wifiMountGeneration = 0;
 let wifiMountQueue = Promise.resolve();
-const toolScroll = { confirmar: 0, wifi: 0 };
+// CONFIRMAR_CITAS-059: tercera herramienta «Etiqueta QR» (se carga al tocar su pestaña; nunca arranca abierta).
+let labelInstance = null;
+let labelLoadPromise = null;
+let labelMountGeneration = 0;
+const toolScroll = { confirmar: 0, wifi: 0, label: 0 };
 const toolStorageKey = (userId) => `cc-v2-tool-${userId}`;
 
 function toolOverlayOpen() { return settingsNavigation.isOpen() || issuesNavigation.isOpen(); }
@@ -119,14 +123,40 @@ function updateToolVisibility() {
   setVisible("toolCategories", allowed && !overlay);
   $("workspace").classList.toggle("wifi-active", allowed && !overlay && selectedTool === "wifi");
   setVisible("wifiConnectPanel", allowed && !overlay && selectedTool === "wifi");
+  $("workspace").classList.toggle("label-active", allowed && !overlay && selectedTool === "label");
+  setVisible("labelQrPanel", allowed && !overlay && selectedTool === "label");
   $("confirmarToolTab").setAttribute("aria-pressed", String(selectedTool === "confirmar"));
   $("wifiToolTab").setAttribute("aria-pressed", String(selectedTool === "wifi"));
+  $("labelToolTab").setAttribute("aria-pressed", String(selectedTool === "label"));
   if (!allowed || overlay || selectedTool !== "wifi") wifiInstance?.suspend();
+  if (!allowed || overlay || selectedTool !== "label") labelInstance?.suspend();
 }
 
 async function selectTool(tool, { push = true } = {}) {
   if (!activeUser?.id || activeProfile?.status !== "active" || !activeProfile.activation_verified_at || activeProfile.must_change_password) return;
-  if (tool !== "confirmar" && tool !== "wifi") return;
+  if (tool !== "confirmar" && tool !== "wifi" && tool !== "label") return;
+  if (tool === "label" && !labelInstance) {
+    const userId = activeUser.id;
+    const generation = labelMountGeneration;
+    $("labelQrPanel").textContent = "Preparando Etiqueta QR…";
+    try {
+      if (!labelLoadPromise) {
+        labelLoadPromise = import("./label-qr-ui.mjs?v=3routes44").then(module => module.mountLabelQr($("labelQrPanel"), userId));
+        labelLoadPromise.catch(() => {});
+      }
+      const instance = await labelLoadPromise;
+      if (generation !== labelMountGeneration || activeUser?.id !== userId || activeProfile?.status !== "active") { instance.dispose(); labelLoadPromise = null; return; }
+      labelInstance = instance;
+    } catch {
+      if (generation !== labelMountGeneration) return;
+      labelLoadPromise = null;
+      $("labelQrPanel").textContent = "No se pudo cargar Etiqueta QR. Vuelve a intentarlo.";
+      selectedTool = "confirmar";
+      updateToolVisibility();
+      notify("No se pudo cargar Etiqueta QR. Comprueba la conexión y vuelve a intentarlo.", "error");
+      return;
+    }
+  }
   if (tool === "wifi" && !wifiInstance) {
     const userId = activeUser.id;
     const generation = wifiMountGeneration;
@@ -176,8 +206,10 @@ async function selectTool(tool, { push = true } = {}) {
   const previousTool = selectedTool;
   if (previousTool !== tool) toolScroll[previousTool] = window.scrollY;
   if (selectedTool === "wifi" && tool !== "wifi") wifiInstance?.suspend();
+  if (selectedTool === "label" && tool !== "label") labelInstance?.suspend();
   selectedTool = tool;
   if (tool === "wifi") wifiInstance?.resume();
+  if (tool === "label") labelInstance?.resume();
   try { localStorage.setItem(toolStorageKey(activeUser.id), tool); } catch {}
   if (push) {
     try { history.pushState({ ...(history.state ?? {}), ccTool: tool }, "", location.href); } catch {}
@@ -197,8 +229,10 @@ function restoreToolSelection() {
 function disposeWifiAccess(userId, { clearChoice = false } = {}) {
   wifiMountGeneration++;
   wifiInstance?.dispose(); wifiInstance = null; wifiLoadPromise = null;
+  labelMountGeneration++;
+  labelInstance?.dispose(); labelInstance = null; labelLoadPromise = null;
   selectedTool = "confirmar";
-  toolScroll.confirmar = 0; toolScroll.wifi = 0;
+  toolScroll.confirmar = 0; toolScroll.wifi = 0; toolScroll.label = 0;
   if (clearChoice && userId) { try { localStorage.removeItem(toolStorageKey(userId)); } catch {} }
   updateToolVisibility();
 }
@@ -2369,11 +2403,12 @@ function bindEvents() {
   $("issuesClose").addEventListener("click", () => queueMicrotask(updateToolVisibility));
   $("confirmarToolTab").addEventListener("click", () => { void selectTool("confirmar"); });
   $("wifiToolTab").addEventListener("click", () => { void selectTool("wifi"); });
+  $("labelToolTab").addEventListener("click", () => { void selectTool("label"); });
   window.addEventListener("popstate", (event) => {
     queueMicrotask(() => {
       if (toolOverlayOpen()) { updateToolVisibility(); return; }
       if (!activeUser?.id || activeProfile?.status !== "active") return;
-      void selectTool(event.state?.ccTool === "wifi" ? "wifi" : "confirmar", { push: false });
+      void selectTool(["wifi", "label"].includes(event.state?.ccTool) ? event.state.ccTool : "confirmar", { push: false });
     });
   });
   $("workspaceLoadingRetry").addEventListener("click", () => {
