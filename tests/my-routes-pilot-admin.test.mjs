@@ -48,6 +48,6 @@ test("index.ts comprueba el rol antes de parar el piloto y «status» no cambia"
   assert.ok(stopBranch < check && check < configure, "rol comprobado antes de cc_route_pilot_configure");
   assert.ok(configure < source.indexOf("technicianAccess(Deno.env"), "el Administrador no necesita estar en la lista de técnicos");
   assert.equal(source.split("cc_route_pilot_configure").length, 2, "una sola llamada a configure (la del Administrador)");
-  assert.match(source, /const control = input\.operation === "status" \|\| input\.operation === "stop";/);
+  assert.match(source, /const control = input\.operation === "status" \|\| input\.operation === "stop" \|\| input\.operation === "start";/);
   assert.match(source, /const status = await backend\.rpc\("cc_route_pilot_status"\);/);
 });

@@ -43,12 +43,12 @@ test("un 429 sin motivo conocido (función antigua o cuerpo ilegible) dice que n
   }
 });
 
-test("los demás errores no cambian y la versión es 3routes42", async () => {
+test("los demás errores no cambian y la versión es 3routes43", async () => {
   assert.match((await llamar(403, null)).message, /Solo el Administrador/);
   assert.match((await llamar(503, null)).message, /desactivado/);
   assert.doesNotMatch(leer("admin-route-calc.mjs"), /límite o hay que esperar/);
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes42">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes42";/);
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes43">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes43";/);
 });
 
 import { homeArrival } from "../my-routes.mjs";

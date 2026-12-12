@@ -1,4 +1,4 @@
-import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes42";
+import { describeRouteBlock, waitSeconds } from "./my-routes-pilot.mjs?v=3routes43";
 
 export async function routeFingerprint(legs) {
   const addresses = [legs[0].from.address, ...legs.map(leg => leg.to.address)];
@@ -10,7 +10,9 @@ export async function routeFingerprint(legs) {
 export const legDetails = new Set(["privacy", "incomplete", "missing_number", "street_not_found", "portal_not_found",
   "ambiguous", "other_end", "other_end_incomplete", "pilot_limit", "no_route",
   // CONFIRMAR_CITAS-054: el buscador tardó o falló al buscar la dirección de ese extremo (el resto de tramos sí se calcula).
-  "search_failed", "other_end_search_failed"]);
+  "search_failed", "other_end_search_failed",
+  // CONFIRMAR_CITAS-058: Geoapify limitó o rechazó una consulta; el resto de la ruta queda sin calcular y se reintenta.
+  "provider_paused"]);
 // Códigos de detalle de la dirección que bloquea el tramo (CONFIRMAR_CITAS-018; campo opcional `diagnostics`).
 export const addressDiagnostics = new Set(["no_results", "street_mismatch", "municipality_mismatch", "postcode_mismatch",
   "number_mismatch", "ambiguous", "missing_number", "missing_street",

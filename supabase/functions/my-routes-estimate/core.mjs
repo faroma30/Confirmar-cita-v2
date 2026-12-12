@@ -900,7 +900,7 @@ export function incompleteReason(address) {
 // CONFIRMAR_CITAS-054: search_failed / other_end_search_failed = el buscador tardó demasiado o falló al buscar la
 // dirección de ese extremo del tramo (el resto de tramos se calcula igual).
 export const LEG_DETAILS = ["privacy", "incomplete", "missing_number", "street_not_found", "portal_not_found", "ambiguous",
-  "other_end", "other_end_incomplete", "pilot_limit", "no_route", "search_failed", "other_end_search_failed"];
+  "other_end", "other_end_incomplete", "pilot_limit", "no_route", "search_failed", "other_end_search_failed", "provider_paused"];
 const LEGACY_REASON = {
   privacy: "privacy", incomplete: "incomplete", missing_number: "incomplete", other_end_incomplete: "incomplete",
   street_not_found: "not_found", portal_not_found: "not_found", ambiguous: "not_found", other_end: "not_found",
@@ -1089,14 +1089,19 @@ export async function calculateJourney(addresses, options) {
     } catch (error) {
       // The pilot's own budget refused a call (not a provider 401/403/429): keep the legs already
       // calculated and mark the rest. With nothing calculated yet, the 429 is returned as before.
-      if (!(error instanceof RouteFailure) || error.status !== 429 || error.providerLimited || !estimates.some(Boolean)) throw error;
+      // CONFIRMAR_CITAS-058: un rechazo de Geoapify (401/403/429) con tramos ya calculados tampoco los tira: se devuelven y el resto
+      // queda como «provider_paused» (se reintenta solo); el rechazo se anota con `onProviderReject`. Sin ninguno calculado, se propaga.
+      const providerRefusal = error instanceof RouteFailure && error.status === 429 && error.providerLimited === true
+        && [401, 403, 429].includes(error.diagnostic?.http) && estimates.some(Boolean);
+      if (!(error instanceof RouteFailure) || error.status !== 429 || (error.providerLimited && !providerRefusal) || !estimates.some(Boolean)) throw error;
+      if (providerRefusal) options.onProviderReject?.(error.diagnostic);
       for (let rest = index; rest < estimates.length; rest++) {
         if (details[rest] === "privacy" || (only && !only.has(rest))) continue;
-        details[rest] = "pilot_limit";
+        details[rest] = providerRefusal ? "provider_paused" : "pilot_limit";
         diagnostics[rest] = null;
         if (reasons && reasons[rest] !== "privacy") reasons[rest] = null;
       }
-      options.onPilotLimit?.();
+      if (!providerRefusal) options.onPilotLimit?.();
       break;
     }
   }

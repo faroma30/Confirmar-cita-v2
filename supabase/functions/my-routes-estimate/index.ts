@@ -2,10 +2,10 @@ import { currentUser, jsonResponse, preflightOrReject, serviceClient } from "../
 import { autocompleteQuery, autocompleteStreets, calculateJourney, journeyAddresses, journeyFingerprint, providerPlan, suggestAddresses, suggestQuery } from "./core.mjs";
 import { canAutocomplete, homeOptIn, parseActivityEdits, parseOnly, technicianAccess } from "./policy.mjs";
 import { faultName } from "./fault-name.mjs";
-import { pilotStopRejection } from "./pilot-control.mjs";
+import { PILOT_START_FORBIDDEN, pilotStopRejection } from "./pilot-control.mjs";
 import { adminSuggestRejection } from "./admin-suggest.mjs";
 import { adminRouteInputs, adminRouteRejection, adminRouteTarget } from "./admin-route.mjs";
-import { confirmPilotStopped, ensurePilotRenewed, renewalFields } from "./pilot-renewal.mjs";
+import { confirmPilotStopped, ensureKeyRecheck, ensurePilotRenewed, renewalFields } from "./pilot-renewal.mjs";
 import { blockCause, chargeRefusal, remainingWait } from "./block-cause.mjs";
 
 // CONFIRMAR_CITAS-056: posiciones ya encontradas (solo en la memoria de esta instancia, 6 h, como mucho 500; nunca en la base ni en
@@ -37,7 +37,7 @@ Deno.serve(async (request: Request) => {
   // CONFIRMAR_CITAS-022: address assistant with CartoCiudad (free): no Geoapify key, no pilot booking, no credits.
   const suggest = input.operation === "suggest";
   const cartoOn = Deno.env.get("MY_ROUTES_CARTOCIUDAD") !== "no";
-  const control = input.operation === "status" || input.operation === "stop";
+  const control = input.operation === "status" || input.operation === "stop" || input.operation === "start";
   if (suggest && !cartoOn) return disabled();
   if (!control && !suggest && !enabled) return disabled();
   if (!control && !suggest && !autocomplete && Deno.env.get("MY_ROUTES_GEOAPIFY_MANUAL_FREE_PILOT") !== "yes") return disabled();
@@ -77,6 +77,34 @@ Deno.serve(async (request: Request) => {
       if (status.error || !status.data) return disabled();
       return reply({ ...status.data, enabled, ...renewalFields(status.data) });
     } catch { return disabled(); }
+  }
+  // CONFIRMAR_CITAS-058: «Reactivar piloto» (solo el Administrador): mismo efecto que la reactivación de siempre (con el consumo guardado)
+  // y, además, sin pausa ni comprobación pendiente. No toca ningún límite.
+  if (input.operation === "start") {
+    const rejection = await pilotStopRejection(() => auth.client.rpc("cc_my_profile"), auth.claims, PILOT_START_FORBIDDEN);
+    if (rejection) return reply(rejection.body, rejection.status);
+    try {
+      const backend = serviceClient();
+      const resumed = await backend.rpc("cc_route_pilot_resume");
+      if (resumed.error || resumed.data !== true) return disabled();
+      const status = await backend.rpc("cc_route_pilot_status");
+      if (status.error || !status.data) return disabled();
+      return reply({ ...status.data, enabled, ...renewalFields(status.data) });
+    } catch { return disabled(); }
+  }
+  // CONFIRMAR_CITAS-058: el Administrador también consulta el estado del piloto (antes solo el técnico); la misma lectura y la
+  // misma comprobación diaria de la clave. Un técnico o Master sigue por su camino de siempre.
+  if (input.operation === "status") {
+    const asAdmin = await pilotStopRejection(() => auth.client.rpc("cc_my_profile"), auth.claims);
+    if (!asAdmin) {
+      try {
+        const backend = serviceClient();
+        try { await ensureKeyRecheck(backend, { apiKey, enabled }); } catch { /* el estado se lee igualmente */ }
+        const { status } = await ensurePilotRenewed(backend, { enabled });
+        if (!status) return disabled();
+        return reply({ ...status, enabled, ...renewalFields(status) });
+      } catch { return disabled(); }
+    }
   }
   // CONFIRMAR_CITAS-048: un Administrador activo puede usar SOLO `suggest` (CartoCiudad, sin Geoapify, sin piloto,
   // sin reservar nada) para escribir las direcciones de un técnico. Master y técnicos siguen exactamente como antes.
@@ -125,6 +153,7 @@ Deno.serve(async (request: Request) => {
       // Only "status" reaches this point: "stop" is handled above for Administrators.
       // CONFIRMAR_CITAS-024: an activated pilot renews itself every 24 h (same limits); stopped ones never do.
       const backend = serviceClient();
+      try { await ensureKeyRecheck(backend, { apiKey, enabled }); } catch { /* el estado se lee igualmente */ }
       const { status } = await ensurePilotRenewed(backend, { enabled });
       if (!status) return disabled();
       return reply({ ...status, enabled, ...renewalFields(status) });
@@ -169,6 +198,7 @@ Deno.serve(async (request: Request) => {
     const backend = serviceClient();
     const lease = crypto.randomUUID();
     // CONFIRMAR_CITAS-024: daily renewal before booking (only if activated and not stopped by an error).
+    try { await ensureKeyRecheck(backend, { apiKey, enabled }); } catch { /* the booking below decides, as before */ }
     try { await ensurePilotRenewed(backend, { enabled }); } catch { /* the booking below decides, as before */ }
     const booking = await backend.rpc("cc_route_pilot_begin", {
       p_actor: auth.user.id, p_lease: lease, p_operation: autocomplete ? "autocomplete" : "route",
@@ -178,6 +208,8 @@ Deno.serve(async (request: Request) => {
       return quota(await blockCause(backend, { actor, operation: autocomplete ? "autocomplete" : "route" }));
     }
     let providerLimited = false;
+    // CONFIRMAR_CITAS-058: rechazo de Geoapify (401/403/429) con su paso; se guarda con `cc_route_pilot_reject`.
+    let rejection = null as { http: number; stage: string } | null;
     try {
       const context = {
         apiKey,
@@ -217,6 +249,9 @@ Deno.serve(async (request: Request) => {
         positionCache: Deno.env.get("MY_ROUTES_POSITION_CACHE") === "no" ? undefined : positionCache,
         // The pilot budget ran out after some legs: the partial result is returned and recorded as before.
         onPilotLimit: () => { failure = "quota"; },
+        onProviderReject: (fault: { stage: string; http: number | null }) => {
+          if (fault && typeof fault.http === "number") rejection = { http: fault.http, stage: fault.stage };
+        },
         // CONFIRMAR_CITAS-054: una dirección que no se pudo buscar solo deja sin calcular sus tramos; se anota el paso y
         // el proveedor (sin direcciones) en el piloto y en el registro de la función.
         onFault: (fault: { stage: string; kind: string; http: number | null }) => {
@@ -244,6 +279,7 @@ Deno.serve(async (request: Request) => {
         event: "geoapify_attempt_failed", stage: detail.stage, kind: detail.kind, http: detail.http,
         pilotStopped: providerLimited,
       }));
+      if (providerLimited && detail && typeof detail.http === "number") rejection = { http: detail.http, stage: detail.stage };
       failure = detail?.kind === "estimate_exceeded" ? "route_estimate_exceeded"
         : providerLimited ? "provider_limited"
         : faultName(detail) ? faultName(detail)!
@@ -251,13 +287,24 @@ Deno.serve(async (request: Request) => {
           ? "quota" : "provider_unavailable";
       throw error;
     } finally {
-      if (failure) {
+      // CONFIRMAR_CITAS-058: un 429 pausa (vuelve solo), un 401/403 para con aviso; ambos guardan código, paso y hora. Si la función
+      // de la base aún no existe, se anota como siempre (`provider_limited` detiene).
+      let rejected = false;
+      if (rejection) {
+        try {
+          const saved = await backend.rpc("cc_route_pilot_reject", {
+            p_actor: auth.user.id, p_lease: lease, p_http: rejection.http, p_stage: rejection.stage,
+          });
+          rejected = !saved.error && saved.data === true;
+        } catch { rejected = false; }
+      }
+      if (failure && !(rejected && failure === "provider_limited")) {
         await backend.rpc("cc_route_pilot_report", { p_actor: auth.user.id, p_lease: lease, p_error: failure });
       }
       // CONFIRMAR_CITAS-006: release the pilot reservation so other technicians are not blocked (429).
       // Needs migration 20261125090000; until it is applied the RPC returns an error that is ignored.
       await backend.rpc("cc_route_pilot_end", { p_actor: auth.user.id, p_lease: lease });
-      await backend.rpc("cc_route_budget_end", { p_lease: lease, p_provider_limited: providerLimited });
+      await backend.rpc("cc_route_budget_end", { p_lease: lease, p_provider_limited: providerLimited || rejection !== null });
     }
   } catch (error) {
     const status = typeof error === "object" && error !== null && "status" in error ? error.status : null;

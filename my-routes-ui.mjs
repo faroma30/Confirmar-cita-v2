@@ -1,8 +1,8 @@
-import { editableAddress } from "./my-routes-address.mjs?v=3routes42";
-import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes42";
-import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes42";
-import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes42";
-import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes42";
+import { editableAddress } from "./my-routes-address.mjs?v=3routes43";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes43";
+import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes43";
+import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes43";
+import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes43";
 
 // CONFIRMAR_CITAS-027: ubicación de una corrección (calle tal como se escribe, con su tipo de vía), o null si
 // tiene caracteres que no se pueden enviar. Mismas reglas que «Editar» y que el servidor.
@@ -636,6 +636,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
         other_end: "La otra dirección del tramo no se encontró.",
         other_end_incomplete: "A la otra dirección del tramo le falta calle, portal o municipio.",
         pilot_limit: "Tope diario del piloto alcanzado.",
+        provider_paused: "Geoapify limitó las consultas: este tramo se calculará al reintentar, cuando acabe la pausa.",
         // CONFIRMAR_CITAS-054: fallo del buscador en una dirección (solo afecta a sus tramos).
         search_failed: "El buscador de direcciones tardó demasiado o falló con la dirección de esta actividad. Pulsa «Calcular desplazamientos» para reintentarlo.",
         other_end_search_failed: "El buscador de direcciones tardó demasiado o falló con la otra dirección del tramo. Pulsa «Calcular desplazamientos» para reintentarlo.",
@@ -882,6 +883,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
           other_end: "No encuentro " + other,
           other_end_incomplete: leg.from.key ? "La otra dirección está incompleta" : "Tu domicilio está incompleto",
           pilot_limit: "Se ha llegado al límite de cálculos",
+          provider_paused: "Geoapify limitó las consultas: reintenta más tarde",
           search_failed: "El buscador tardó demasiado: reintenta",
           other_end_search_failed: "El buscador tardó con " + other + ": reintenta",
           no_route: "No hay ruta en coche",

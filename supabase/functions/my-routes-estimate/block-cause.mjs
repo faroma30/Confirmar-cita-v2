@@ -4,7 +4,7 @@
 // esperas ni el tratamiento de 401/403/429 de Geoapify. Sin la migración, la espera no se puede saber.
 
 export const BLOCK_CODES = ["wait", "busy", "credits_limit", "routes_limit", "shared_limit", "external_limit",
-  "provider_limited", "route_too_long", "pilot_stopped", "pilot_unverified", "budget_refused"];
+  "provider_limited", "route_too_long", "pilot_stopped", "pilot_unverified", "budget_refused", "key_rejected", "rate_paused"];
 const MAX_WAIT_SECONDS = 120;
 
 async function read(backend, name, args) {
@@ -21,17 +21,29 @@ export async function remainingWait(backend, actor) {
   return secondsOf((await read(backend, "cc_route_budget_wait", { p_actor: actor }))?.waitSeconds);
 }
 
+// CONFIRMAR_CITAS-058: `at` (ISO) acompaña a dos causas: la hora en que Geoapify rechazó la clave (401/403) y la hora en que
+// termina la pausa por demasiadas consultas (429). Solo fechas; nunca claves, direcciones ni datos de otros técnicos.
+const isoOf = value => {
+  const ms = typeof value === "string" ? Date.parse(value) : NaN;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+};
+const withAt = (code, value) => isoOf(value) ? { code, at: isoOf(value) } : { code };
+
 function statusCause(status, operation) {
   if (!status) return null;
   if (status.stopped === true) {
-    return status.lastError === "provider_limited" ? "provider_limited"
-      : status.lastError === "route_estimate_exceeded" ? "route_too_long" : "pilot_stopped";
+    if (status.lastError === "provider_limited") {
+      return [401, 403].includes(status.lastRejectionHttp) ? withAt("key_rejected", status.lastRejectionAt) : { code: "provider_limited" };
+    }
+    return { code: status.lastError === "route_estimate_exceeded" ? "route_too_long" : "pilot_stopped" };
   }
-  if (status.active === false) return "pilot_unverified";
+  if (status.active === false) return { code: "pilot_unverified" };
   const reached = (used, limit) => Number.isFinite(used) && Number.isFinite(limit) && used >= limit;
-  if (reached(status.creditsReserved24h, status.creditsLimit24h)) return "credits_limit";
-  if (operation === "route" && reached(status.routingRequests24h, status.routingRequestsLimit24h)) return "routes_limit";
-  if (reached(status.externalUsageAtVerification + status.creditsReserved24h, 3000)) return "external_limit";
+  if (reached(status.creditsReserved24h, status.creditsLimit24h)) return { code: "credits_limit" };
+  if (operation === "route" && reached(status.routingRequests24h, status.routingRequestsLimit24h)) return { code: "routes_limit" };
+  if (reached(status.externalUsageAtVerification + status.creditsReserved24h, 3000)) return { code: "external_limit" };
+  const pausedMs = Date.parse(status.pausedUntil ?? "");
+  if (status.lastRejectionHttp === 429 && Number.isFinite(pausedMs) && pausedMs > Date.now()) return withAt("rate_paused", status.pausedUntil);
   return null;
 }
 
@@ -41,7 +53,7 @@ function statusCause(status, operation) {
  */
 export async function blockCause(backend, { actor, operation }) {
   const cause = statusCause(await read(backend, "cc_route_pilot_status"), operation);
-  if (cause) return { code: cause };
+  if (cause) return cause;
   const budget = await read(backend, "cc_route_budget_wait", { p_actor: actor });
   if (!budget) return {};
   if (budget.sharedLimit === true) return { code: "shared_limit" };
@@ -57,7 +69,11 @@ export async function blockCause(backend, { actor, operation }) {
  * @returns {Promise<{code?: string, retryAfterSeconds?: number}>}
  */
 export async function chargeRefusal(backend, { actor, operation, providerLimited }) {
-  if (providerLimited) return { code: "provider_limited" };
+  if (providerLimited) {
+    // 058: tras anotar el rechazo, se dice cuál fue (clave rechazada o pausa por demasiadas consultas).
+    const known = statusCause(await read(backend, "cc_route_pilot_status"), operation);
+    return known?.code === "key_rejected" || known?.code === "rate_paused" ? known : { code: "provider_limited" };
+  }
   const found = await blockCause(backend, { actor, operation });
   if (found.code && found.code !== "wait" && found.code !== "busy") return found;
   return { code: "budget_refused", ...(found.retryAfterSeconds ? { retryAfterSeconds: found.retryAfterSeconds } : {}) };

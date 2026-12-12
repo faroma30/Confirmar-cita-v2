@@ -42,6 +42,7 @@ jobs:
             tool-categories.css
             admin-locations-ui.mjs
             admin-route-calc.mjs
+            admin-pilot-panel.mjs
             admin-routes-ui.mjs
             admin-wifi-ocr-source.mjs
             agenda-parity.mjs

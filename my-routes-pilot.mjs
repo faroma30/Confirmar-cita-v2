@@ -68,7 +68,13 @@ export function describePilot(state, now = new Date()) {
     short = "el cálculo no está aprobado en el servidor";
     message = "No aprobado: el servidor no tiene habilitado el cálculo con Geoapify. Avisa al administrador.";
   } else if (state.stopped) {
-    if (state.lastError === "provider_limited") {
+    if (state.lastError === "provider_limited" && [401, 403].includes(state.lastRejectionHttp)) {
+      // CONFIRMAR_CITAS-058: clave rechazada (401/403): parado con aviso; el servidor lo comprueba solo una vez al día.
+      const rejectedAt = madridDayTime(state.lastRejectionAt) || errorAt;
+      cause = "key_rejected";
+      short = "piloto parado: Geoapify rechazó la clave";
+      message = `Piloto parado: Geoapify rechazó la clave${rejectedAt ? " el " + rejectedAt : ""} (HTTP ${state.lastRejectionHttp}). Se comprueba sola una vez al día; el administrador puede reactivarlo.`;
+    } else if (state.lastError === "provider_limited") {
       cause = "provider_limited";
       short = "piloto parado por un rechazo de Geoapify";
       message = `Piloto parado: Geoapify rechazó la consulta${at}. Avisa al administrador.`;
@@ -90,6 +96,12 @@ export function describePilot(state, now = new Date()) {
       ? `El piloto no se ha podido renovar solo (última renovación: ${verifiedAt}). Avisa al administrador.`
       : `Verificación de consumo caducada (última: ${verifiedAt}). El administrador debe renovarla cada 24 h.`;
     if (autoRenew && verifiedAt) short = "el piloto no se ha podido renovar solo";
+  } else if (state.lastRejectionHttp === 429 && Number.isFinite(Date.parse(state.pausedUntil ?? ""))
+    && Date.parse(state.pausedUntil) > now.getTime()) {
+    // CONFIRMAR_CITAS-058: demasiadas consultas (429) = pausa que vuelve sola, nunca una parada.
+    cause = "rate_paused";
+    short = "piloto en pausa por un límite de consultas de Geoapify";
+    message = `Piloto en pausa: Geoapify limitó las consultas${at}. Vuelve solo hacia las ${madridClock(state.pausedUntil)}.`;
   } else if (credits >= creditLimit) {
     cause = "credits_limit";
     short = "tope diario de créditos alcanzado";
@@ -106,8 +118,12 @@ export function describePilot(state, now = new Date()) {
     lines.push(verifiedAt ? `Además, la verificación de consumo caducó (última: ${verifiedAt}).`
       : "Además, el consumo de Geoapify está sin verificar.");
   }
+  const rejectionStages = { geocoding: "búsqueda de direcciones", routing: "cálculo de ruta", autocomplete: "asistente de direcciones" };
+  if ([401, 403, 429].includes(state.lastRejectionHttp) && madridDayTime(state.lastRejectionAt)) {
+    lines.push(`Último rechazo de Geoapify: HTTP ${state.lastRejectionHttp}${rejectionStages[state.lastRejectionStage] ? " en la " + rejectionStages[state.lastRejectionStage] : ""} el ${madridDayTime(state.lastRejectionAt)}.`);
+  }
   const named = pilotErrorNames[state.lastError];
-  if (named && !["provider_limited", "route_estimate_exceeded"].includes(cause)) {
+  if (named && !["provider_limited", "route_estimate_exceeded", "key_rejected", "rate_paused"].includes(cause)) {
     lines.push(`Último error: ${named}${at}.`);
   }
   lines.push(canCalculate
@@ -116,7 +132,9 @@ export function describePilot(state, now = new Date()) {
   if (autoRenew && state.enabled && !state.stopped && state.active && nextRenewal) {
     lines.push(`Se renueva solo cada 24 h mientras esté activado, con el mismo límite (próxima renovación: ${nextRenewal}).`);
   }
-  return { canCalculate, canStop: Boolean(state.enabled) && !state.stopped, cause, short, message, lines };
+  // 058: «Reactivar piloto» se ofrece (solo al Administrador) cuando el piloto está parado o en pausa.
+  const canStart = Boolean(state.enabled) && (state.stopped === true || cause === "rate_paused");
+  return { canCalculate, canStop: Boolean(state.enabled) && !state.stopped, canStart, cause, short, message, lines };
 }
 
 /**
@@ -162,6 +180,9 @@ export const routeBlockMessages = {
   pilot_stopped: "El cálculo está desactivado. Avisa al administrador.",
   pilot_unverified: "El cálculo no está disponible ahora. Avisa al administrador.",
   budget_refused: "No queda margen suficiente para este cálculo. Pulsa «Consultar consumo».",
+  // CONFIRMAR_CITAS-058: la hora (`at`) se añade al texto cuando la función la envía.
+  key_rejected: "Geoapify rechazó la clave. Se comprueba sola una vez al día. Avisa al administrador.",
+  rate_paused: "Geoapify limitó las consultas: el cálculo está en pausa y se reanuda solo en un rato.",
 };
 export const unknownBlockMessage = "Ahora no se puede calcular. Espera un par de minutos y vuelve a pulsar; si sigue igual, pulsa «Consultar consumo».";
 
@@ -169,7 +190,11 @@ export const unknownBlockMessage = "Ahora no se puede calcular. Espera un par de
 export function describeRouteBlock(body) {
   const code = typeof body?.code === "string" && Object.hasOwn(routeBlockMessages, body.code) ? body.code : null;
   const retryAfterSeconds = code ? waitSeconds(body.retryAfterSeconds) : null;
-  const message = code === "wait" && retryAfterSeconds ? waitMessage(retryAfterSeconds)
+  let message = code === "wait" && retryAfterSeconds ? waitMessage(retryAfterSeconds)
     : code ? routeBlockMessages[code] : unknownBlockMessage;
+  const stamp = typeof body?.at === "string" ? madridDayTime(body.at) : "";
+  const clock = typeof body?.at === "string" ? madridClock(body.at) : "";
+  if (code === "key_rejected" && stamp) message = `Geoapify rechazó la clave el ${stamp}. Se comprueba sola una vez al día. Avisa al administrador.`;
+  if (code === "rate_paused" && clock) message = `Geoapify limitó las consultas: el cálculo está en pausa y se reanuda solo hacia las ${clock}.`;
   return { code, retryAfterSeconds, message };
 }

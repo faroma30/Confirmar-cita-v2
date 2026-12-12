@@ -297,7 +297,8 @@ test("función sin la migración: las causas del estado siguen saliendo y la esp
 test("función: rechazo durante el cálculo (Geoapify o margen propio) y lectura sin escrituras", async () => {
   const calls = [];
   assert.deepEqual(await chargeRefusal(db({ calls }), { ...who, providerLimited: true }), { code: "provider_limited" });
-  assert.deepEqual(calls, []);
+  // 058: con un rechazo del proveedor solo se lee el estado (para decir si fue la clave o una pausa por demasiadas consultas).
+  assert.deepEqual(calls, ["cc_route_pilot_status"]);
   assert.deepEqual(await chargeRefusal(db({ calls, budget: { ...libre, waitSeconds: 100 } }), { ...who, providerLimited: false }),
     { code: "budget_refused", retryAfterSeconds: 100 });
   assert.deepEqual(await chargeRefusal(db({ status: { ...activo, creditsReserved24h: 1000 } }), { ...who, providerLimited: false }), { code: "credits_limit" });

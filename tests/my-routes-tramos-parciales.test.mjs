@@ -183,12 +183,25 @@ test("tope del piloto: con algún tramo calculado se devuelve el resultado parci
   assert.equal(limited, 1, "el servidor lo registra como «quota», igual que antes");
   await assert.rejects(plan([casa, oracle("CARRER PROVA 12"), oracle("CALLE CARRER DE L´OLIVERA 3"), casa],
     { fetcher: geoapify([]), charge: async () => false }), { status: 429 });
-  // Un rechazo de Geoapify (401/403/429) sigue deteniendo el piloto aunque haya tramos calculados.
+  // CONFIRMAR_CITAS-058: un rechazo de Geoapify (401/403/429) con tramos ya calculados los conserva: el resto queda «provider_paused»
+  // y el rechazo (código y paso, sin direcciones) se anota con `onProviderReject`; no se llama a `onPilotLimit`.
   for (const status of [401, 403, 429]) {
-    let calls = 0;
-    await assert.rejects(plan([casa, oracle("CARRER PROVA 12"), oracle("CALLE CARRER DE L´OLIVERA 3"), oracle("AV. PINS 7"), casa], {
-      charge: async () => true,
+    let calls = 0, rejected = null, limit = 0;
+    const result = await plan([casa, oracle("CARRER PROVA 12"), oracle("CALLE CARRER DE L´OLIVERA 3"), oracle("AV. PINS 7"), casa], {
+      charge: async () => true, onProviderReject: fault => { rejected = fault; }, onPilotLimit: () => limit++,
       fetcher: async (url, init) => ++calls === 4 ? new Response("", { status }) : geoapify([])(url, init),
+    });
+    assert.ok(result.estimates.some(Boolean), "se conservan los tramos calculados");
+    assert.ok(result.details.includes("provider_paused"), "el resto queda como provider_paused");
+    assert.equal(rejected?.http, status);
+    assert.ok(["geocoding", "routing"].includes(rejected?.stage));
+    assert.equal(limit, 0);
+    assert.doesNotMatch(JSON.stringify(rejected), /Prova|Olivera|Pins|clave/i);
+  }
+  // Sin ningún tramo calculado, el rechazo se propaga como antes (429 del proveedor).
+  for (const status of [401, 403, 429]) {
+    await assert.rejects(plan([casa, oracle("CARRER PROVA 12"), oracle("CALLE CARRER DE L´OLIVERA 3"), oracle("AV. PINS 7"), casa], {
+      charge: async () => true, fetcher: async () => new Response("", { status }),
     }), { status: 429, providerLimited: true });
   }
 });
@@ -341,6 +354,7 @@ test("cada código de motivo tiene su texto en pantalla", async () => {
     portal_not_found: "Se encuentra la calle, pero no este número de portal.", ambiguous: "Hay varios sitios posibles con esta dirección.",
     other_end: "La otra dirección del tramo no se encontró.", other_end_incomplete: "A la otra dirección del tramo le falta calle, portal o municipio.",
     pilot_limit: "Tope diario del piloto alcanzado.", no_route: "Geoapify no devolvió una ruta utilizable para este tramo.",
+    provider_paused: "Geoapify limitó las consultas: este tramo se calculará al reintentar, cuando acabe la pausa.",
     search_failed: "El buscador de direcciones tardó demasiado o falló con la dirección de esta actividad. Pulsa «Calcular desplazamientos» para reintentarlo.",
     other_end_search_failed: "El buscador de direcciones tardó demasiado o falló con la otra dirección del tramo. Pulsa «Calcular desplazamientos» para reintentarlo.",
   };

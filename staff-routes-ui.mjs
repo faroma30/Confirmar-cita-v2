@@ -10,9 +10,10 @@
 import {
   arrivalAfter, buildLegs, combineActivities, formatRouteLocation, homeArrival, locationlessEdits,
   recommendedDeparture, shortAddress, validateRouteLocation,
-} from "./my-routes.mjs?v=3routes42";
-import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes42";
-import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes42";
+} from "./my-routes.mjs?v=3routes43";
+import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes43";
+import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes43";
+import { createAdminPilotPanel } from "./admin-pilot-panel.mjs?v=3routes43";
 
 // Decisión del Director (nota 1 del encargo 049, 03/12/2026 10:06): el jefe de equipo ve las direcciones de las citas igual
 // que el Administrador (solo de su equipo, hoy y mañana). Lo que no ve nunca son las direcciones privadas del técnico.
@@ -23,7 +24,7 @@ const NO_CALCULADO = {
   missing_number: "Falta el número del portal", street_not_found: "No se encuentra la calle",
   portal_not_found: "No se encuentra ese número", ambiguous: "Hay varios sitios con esa dirección",
   other_end: "No se encuentra la otra dirección", other_end_incomplete: "La otra dirección está incompleta",
-  pilot_limit: "No se llegó a calcular (límite de cálculos)", no_route: "No hay ruta en coche",
+  pilot_limit: "No se llegó a calcular (límite de cálculos)", provider_paused: "No se llegó a calcular (el proveedor limitó las consultas)", no_route: "No hay ruta en coche",
   search_failed: "El buscador tardó demasiado: vuelve a calcular", other_end_search_failed: "El buscador tardó con la otra dirección: vuelve a calcular",
   not_found: "No se encuentra la dirección",
 };
@@ -113,6 +114,11 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invok
       button.addEventListener("click", () => { if (!target || day === offset) return; day = offset; renderDays(); void load(); });
     }
   }
+  // CONFIRMAR_CITAS-058: estado del piloto y «Reactivar piloto» (solo Administrador); vive en su propio módulo.
+  const pilotPanel = createAdminPilotPanel({
+    invoke, getUser, role, confirmAction, now, current: () => generation, busy: () => calculating,
+    line: () => $("staffRoutesPilot"), button: () => $("staffRoutesPilotStart"), result: () => $("staffRoutesResult"),
+  });
   function clearView() {
     $("staffRoutesList").replaceChildren();
     $("staffRoutesNotice").textContent = "";
@@ -127,6 +133,7 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invok
     day = 0;
     clearView();
     $("staffRoutesDays").replaceChildren();
+    pilotPanel.reset();
   }
   function close() {
     cleanup();
@@ -271,7 +278,7 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invok
     if (run !== generation) return;
     calculating = false;
     $("staffRoutesCalculate").disabled = false;
-    if (result.status === "error") { $("staffRoutesResult").textContent = result.message; return; }
+    if (result.status === "error") { $("staffRoutesResult").textContent = result.message; void pilotPanel.refresh(); return; }
     const wait = result.retryAfterSeconds ? ` Espera ${Math.ceil(result.retryAfterSeconds / 60)} min para el siguiente cálculo.` : "";
     await load(`Ruta calculada: ${result.calculated} de ${result.requested} tramos pedidos. El técnico la verá al abrir Mis rutas.${wait}`);
   }
@@ -286,7 +293,7 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invok
     renderDays();
     const dialog = $("staffRoutesDialog");
     if (!dialog.open) dialog.showModal();
-    if (run === generation) await load();
+    if (run === generation) { void pilotPanel.refresh(); await load(); }
   }
   return {
     open, close, reset: close,
@@ -295,6 +302,7 @@ export function createStaffRoutesUI({ $, rpc, getProfile, getUser, notify, invok
       built = true;
       $("staffRoutesClose").addEventListener("click", close);
       $("staffRoutesCalculate").addEventListener("click", () => void calculate());
+      $("staffRoutesPilotStart")?.addEventListener("click", () => void pilotPanel.start());
       $("staffRoutesDialog").addEventListener("close", cleanup);
     },
   };

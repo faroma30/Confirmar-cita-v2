@@ -76,3 +76,29 @@ export async function confirmPilotStopped(backend, { wait = ms => new Promise(re
 export function renewalFields(status) {
   return { autoRenew: true, nextRenewalAt: nextRenewalAt(status) };
 }
+
+// CONFIRMAR_CITAS-058: si Geoapify rechazó la clave (401/403) el piloto queda parado, pero UNA vez al día se comprueba con una
+// sola consulta (1 crédito como mucho, fuera de las reservas) y, si la clave vuelve a funcionar, se reactiva solo. La base decide si
+// toca (`cc_route_pilot_recheck_claim`: una por 24 h, solo tras un 401/403 y con consumo externo válido). Nunca por un 429.
+export const KEY_CHECK_URL = "https://api-eu.geoapify.com/v1/geocode/search";
+export async function ensureKeyRecheck(backend, { apiKey, fetcher = fetch, enabled = true } = {}) {
+  if (!enabled || !apiKey) return { checked: false, resumed: false };
+  let usage;
+  try {
+    const claim = await backend.rpc("cc_route_pilot_recheck_claim");
+    usage = claim.error ? null : claim.data;
+  } catch { return { checked: false, resumed: false }; }
+  if (!Number.isInteger(usage)) return { checked: false, resumed: false };
+  let accepted = false;
+  try {
+    const url = new URL(KEY_CHECK_URL);
+    url.search = new URLSearchParams({ text: "Madrid", limit: "1", apiKey });
+    accepted = (await fetcher(url, { redirect: "error", signal: AbortSignal.timeout(5000) })).status === 200;
+  } catch { accepted = false; }
+  console.warn(JSON.stringify({ event: "route_pilot_key_recheck", accepted }));
+  if (!accepted) return { checked: true, resumed: false };
+  try {
+    const resumed = await backend.rpc("cc_route_pilot_resume");
+    return { checked: true, resumed: !resumed.error && resumed.data === true };
+  } catch { return { checked: true, resumed: false }; }
+}

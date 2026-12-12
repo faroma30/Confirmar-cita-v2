@@ -3,9 +3,9 @@
 // sin ubicación fuera, solo los tramos que falten o hayan cambiado) y lo guarda como ruta del técnico, de modo que él lo
 // ve igual al abrir Mis rutas. Consume del MISMO piloto y de los mismos límites (1.000 créditos y 200 consultas al día).
 // Solo el Administrador: la función Edge y la base lo comprueban otra vez (Master y técnicos reciben 403).
-import { addressDiagnostics, legDetails, officialAddressData, routeFingerprint, routeSources } from "./my-routes-cloud.mjs?v=3routes42";
-import { describeRouteBlock, formatWait } from "./my-routes-pilot.mjs?v=3routes42";
-import { keepRecord, pendingRecord, persistableRecord, recordFrom } from "./my-routes-saved.mjs?v=3routes42";
+import { addressDiagnostics, legDetails, officialAddressData, routeFingerprint, routeSources } from "./my-routes-cloud.mjs?v=3routes43";
+import { describeRouteBlock, formatWait } from "./my-routes-pilot.mjs?v=3routes43";
+import { keepRecord, pendingRecord, persistableRecord, recordFrom } from "./my-routes-saved.mjs?v=3routes43";
 
 const MENSAJES = {
   401: "La sesión ha caducado. Vuelve a iniciar sesión.",
@@ -19,7 +19,7 @@ const MENSAJES = {
 // CONFIRMAR_CITAS-057: el 429 ya no es un «límite o espera» genérico. La función dice el motivo en `code`; aquí se traduce
 // para el Administrador (que es quien puede actuar), con la espera en minutos si la hay.
 export const ADMIN_BLOCK_MESSAGES = {
-  provider_limited: "El piloto de rutas está parado: Geoapify rechazó o limitó una consulta y se paró solo (no es un límite diario). Hay que revisarlo y reactivarlo.",
+  provider_limited: "El piloto de rutas está parado: Geoapify rechazó o limitó una consulta y se paró solo (no es un límite diario). Hay que revisarlo y reactivarlo con «Reactivar piloto».",
   pilot_stopped: "El piloto de rutas está desactivado. Hay que reactivarlo para poder calcular.",
   pilot_unverified: "El piloto de rutas ha caducado (más de 24 horas sin renovarse). Hay que reactivarlo.",
   route_too_long: "El piloto de rutas se paró porque un tramo era demasiado largo. Hay que revisarlo y reactivarlo.",
@@ -29,6 +29,9 @@ export const ADMIN_BLOCK_MESSAGES = {
 };
 export function adminBlockMessage(body) {
   const block = describeRouteBlock(body);
+  // 058: la clave rechazada y la pausa dicen la hora; al Administrador se le indica el botón en lugar de «avisa al administrador».
+  if (block.code === "key_rejected") return block.message.replace(" Avisa al administrador.", " Puedes pulsar «Reactivar piloto» en esta pantalla.");
+  if (block.code === "rate_paused") return block.message;
   if (block.code === "wait") {
     return block.retryAfterSeconds ? `Hay que esperar ${formatWait(block.retryAfterSeconds)} entre cálculos. Vuelve a pulsar entonces.`
       : "Hay que esperar un par de minutos entre cálculos. Vuelve a pulsar entonces.";

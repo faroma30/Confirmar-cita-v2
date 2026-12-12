@@ -233,8 +233,8 @@ test("criterio 1: un técnico o un Master no pueden desactivar ni reconfigurar e
     assert.equal((await pilotStopRejection(rpc(perfil(role)), { iat: 2_000_000_000 })).status, 403, role);
   }
   const source = await readFile(new URL("../supabase/functions/my-routes-estimate/index.ts", import.meta.url), "utf8");
-  // La entrada solo admite las operaciones de siempre: ninguna nueva para reactivar o cambiar el consumo.
-  assert.match(source, /const control = input\.operation === "status" \|\| input\.operation === "stop";/);
+  // La entrada admite las operaciones de siempre y, desde el 058, «start» (reactivar, solo Administrador; nada para cambiar el consumo).
+  assert.match(source, /const control = input\.operation === "status" \|\| input\.operation === "stop" \|\| input\.operation === "start";/);
   assert.match(source, /const allowedKeys = control \? \["operation", "expectedActor"\]/);
   assert.doesNotMatch(source, /externalUsage|reactivate|renew"/);
   // La renovación solo usa el consumo guardado y siempre con p_stop: false; nunca toca topes.
@@ -246,12 +246,13 @@ test("criterio 1: un técnico o un Master no pueden desactivar ni reconfigurar e
 
 test("index.ts: renueva antes de reservar y en «status»; «stop» comprueba que queda parado", async () => {
   const source = await readFile(new URL("../supabase/functions/my-routes-estimate/index.ts", import.meta.url), "utf8");
-  const stop = source.slice(source.indexOf('if (input.operation === "stop") {'), source.indexOf("const access = technicianAccess"));
+  const stop = source.slice(source.indexOf('if (input.operation === "stop") {'), source.indexOf('if (input.operation === "start") {'));
   assert.ok(stop.indexOf("pilotStopRejection") < stop.indexOf("cc_route_pilot_configure"));
   assert.ok(stop.indexOf("cc_route_pilot_configure") < stop.indexOf("confirmPilotStopped(backend)"));
   assert.doesNotMatch(stop, /ensurePilotRenewed/, "parar nunca renueva");
   const control = source.slice(source.indexOf("if (control) {"), source.indexOf("let addresses"));
   assert.match(control, /ensurePilotRenewed\(backend, \{ enabled \}\)/);
+  assert.match(control, /ensureKeyRecheck\(backend, \{ apiKey, enabled \}\)/, "058: comprobación diaria de la clave en «status»");
   assert.match(control, /\.\.\.renewalFields\(status\)/);
   const renew = source.indexOf("await ensurePilotRenewed(backend, { enabled }); } catch");
   assert.ok(renew > 0 && renew < source.indexOf('backend.rpc("cc_route_pilot_begin"'), "renovación antes de cc_route_pilot_begin");

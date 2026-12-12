@@ -327,7 +327,8 @@ test("Calcular ruta en pantalla: solo el Administrador ve el botón; confirma an
     const preguntas = [];
     const ui = createStaffRoutesUI({
       $, getProfile: () => ({ role: rol }), getUser: () => ({ id: rol === "admin" ? ADMIN : MASTER }), notify() {}, now: () => new Date("2026-12-03T07:00:00Z"),
-      invoke: async (...a) => { llamadas.push(a); return { data: null, error: { context: { status: 503 } } }; },
+      // 058: al abrir, el Administrador consulta el estado del piloto («status»); eso no cuenta como calcular.
+      invoke: async (...a) => { if (a[1]?.body?.operation !== "status") llamadas.push(a); return { data: null, error: { context: { status: 503 } } }; },
       confirmAction: texto => { preguntas.push(texto); return false; },
       rpc: async nombre => nombre === "cc_staff_technician_route_day" ? { data: datosAdmin, error: null }
         : nombre === "cc_master_technician_route_day" ? { data: { appointments: citas, ignored: agenda, locations: marcas }, error: null }
@@ -385,8 +386,8 @@ test("Migración 049: función del Master sin direcciones privadas ni huellas; c
   assert.match(vuelta, /v_role::text not in \('admin', 'master'\)/, "la vuelta atrás deja la función del 048 con Master");
   assert.match(leer("supabase/tests/isolated/staff-route-049-isolated.sql"), /^rollback;/m);
 });
-test("Aplicación: versión 3routes42, archivos nuevos publicados y la ruta del técnico no cambia", () => {
-  assert.match(leer("index.html"), /content="3routes42"/);
+test("Aplicación: versión 3routes43, archivos nuevos publicados y la ruta del técnico no cambia", () => {
+  assert.match(leer("index.html"), /content="3routes43"/);
   const flujo = leer(".github/workflows/pages.yml");
   assert.match(flujo, /^\s+admin-route-calc\.mjs\s*$/m);
   assert.match(flujo, /^\s+staff-routes-ui\.mjs\s*$/m);
