@@ -56,7 +56,7 @@ begin
   if v_pausa < interval '14 minutes' or v_pausa > interval '16 minutes' then raise exception 'ensayo: cc_route_budget_end deberia poner 15 minutos (%)', v_pausa; end if;
 
   -- Un 429 antiguo (mas de 12 h) vuelve a empezar en el nivel 1.
-  update confirmar_citas.route_pilot_budget set actor = v_actor, lease = v_lease, rate_pause_level = 4,
+  update confirmar_citas.route_pilot_budget set actor = v_actor, lease = v_lease, operation = 'route', rate_pause_level = 4,
     last_rejection_at = clock_timestamp() - interval '13 hours', last_rejection_http = 429 where singleton is true;
   v_ok := public.cc_route_pilot_reject(v_actor, v_lease, 429, 'routing');
   select * into v_p from confirmar_citas.route_pilot_budget where singleton is true;
