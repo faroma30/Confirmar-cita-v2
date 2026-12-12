@@ -96,15 +96,15 @@ test("A1–A3: «desde casa», «desde la cita anterior», regreso con la hora y
   assert.doesNotMatch(phone.list(), /desde Instalación \(/);
 });
 
-test("A4: cuenta el fin de la última actividad aunque no tenga dirección ni desplazamiento", async () => {
+test("A4 (057): la vuelta a casa cuenta desde el fin de la última instalación, no desde un «Desplazamiento Alianzas» excluido", async () => {
   const phone = await app(world({ ignored: sinDireccion }), { autoCalculation: false });
   await phone.open();
   await phone.get("Calculate").events.click();
   await phone.idle();
   assert.equal(phone.travel("17:00 · Desplazamiento Alianzas"), "Sin desplazamiento");
-  assert.equal(phone.travel("Regreso a casa"), "🚗 21 min · 19,1 km · Llegas a casa hacia las 18:21");
-  assert.match(phone.list(), /Vuelves a casa hacia las 18:21/);
-  assert.match(phone.list(), /Llegada estimada a casa: 18:21/);
+  assert.equal(phone.travel("Regreso a casa"), "🚗 21 min · 19,1 km · Llegas a casa hacia las 12:21");
+  assert.match(phone.list(), /Vuelves a casa hacia las 12:21/);
+  assert.match(phone.list(), /Llegada estimada a casa: 12:21/);
 });
 
 test("A4: sin regreso calculado o sin fin de la última actividad no se muestra ninguna hora", async () => {
@@ -116,9 +116,8 @@ test("A4: sin regreso calculado o sin fin de la última actividad no se muestra 
   await open.open();
   await open.get("Calculate").events.click();
   await open.idle();
-  assert.equal(open.travel("Regreso a casa"), "🚗 21 min · 19,1 km");
-  assert.doesNotMatch(open.list(), /Vuelves a casa|Llegas a casa/);
-  assert.match(open.list(), /Llegada estimada no disponible\./);
+  // 057: el «Desplazamiento Alianzas» sin dirección no cuenta; la hora sale del fin de la instalación (12:00).
+  assert.equal(open.travel("Regreso a casa"), "🚗 21 min · 19,1 km · Llegas a casa hacia las 12:21");
 });
 
 test("A4: reglas de la hora de vuelta (solape, día siguiente y datos que faltan)", () => {

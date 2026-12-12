@@ -43,10 +43,21 @@ test("un 429 sin motivo conocido (función antigua o cuerpo ilegible) dice que n
   }
 });
 
-test("los demás errores no cambian y la versión es 3routes41", async () => {
+test("los demás errores no cambian y la versión es 3routes42", async () => {
   assert.match((await llamar(403, null)).message, /Solo el Administrador/);
   assert.match((await llamar(503, null)).message, /desactivado/);
   assert.doesNotMatch(leer("admin-route-calc.mjs"), /límite o hay que esperar/);
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes41">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes41";/);
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes42">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes42";/);
+});
+
+import { homeArrival } from "../my-routes.mjs";
+test("la llegada a casa cuenta desde el fin de la última instalación, no desde un «Desplazamiento» excluido", () => {
+  const actividades = [
+    { type: "Instalación", time: "16:08", endTime: "17:30" },
+    { type: "Desplazamiento Alianzas", time: "18:30", endTime: "18:35", skipped: true },
+  ];
+  assert.deepEqual(homeArrival(actividades, { durationSeconds: 21 * 60 }), { dayOffset: 0, time: "17:51" });
+  assert.deepEqual(homeArrival(actividades.slice(0, 1), { durationSeconds: 21 * 60 }), { dayOffset: 0, time: "17:51" });
+  assert.deepEqual(homeArrival([{ type: "Instalación", endTime: "17:30" }, { type: "Otra", endTime: "18:35" }], { durationSeconds: 1260 }), { dayOffset: 0, time: "18:56" });
 });

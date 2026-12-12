@@ -181,7 +181,10 @@ export function arrivalAfter(time, durationSeconds) {
 // CONFIRMAR_CITAS-035: hora de vuelta a casa = fin de la última actividad del día (aunque no tenga dirección
 // ni desplazamiento) más los minutos del regreso. Si la última actividad no tiene fin conocido, o el regreso
 // no está calculado, no hay hora (no se inventa). Con solapes cuenta el fin más tardío.
-export function homeArrival(activities, estimate) {
+// CONFIRMAR_CITAS-057: las actividades «skipped» («Desplazamiento Alianzas» sin dirección) no cuentan: la salida hacia casa es
+// el fin de la última instalación o actividad real, no el de un desplazamiento que no es parte de la ruta.
+export function homeArrival(allActivities, estimate) {
+  const activities = allActivities?.filter(item => !item.skipped);
   const last = activities?.at(-1);
   if (!last?.endTime || !Number.isFinite(estimate?.durationSeconds)) return null;
   const end = activities.reduce((latest, item) =>
