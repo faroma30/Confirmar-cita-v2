@@ -93,7 +93,7 @@ begin
   if v_estado->>'stopped' <> 'true' or (v_estado->>'lastRejectionHttp')::integer <> 403 or v_estado->>'lastRejectionStage' is null
      or v_estado->>'pausedUntil' is null or v_estado->>'recheckDueAt' is null or v_estado->>'lastError' <> 'provider_limited'
      or (v_estado->>'creditsLimit24h')::integer <> v_creditos or (v_estado->>'routingRequestsLimit24h')::integer <> v_rutas
-     or not (v_estado ? 'externalUsageAtVerification') or not (v_estado ? 'quotaVerifiedAt') or not (v_estado ? 'active') then
+     or v_estado->'externalUsageAtVerification' is null or v_estado->'quotaVerifiedAt' is null or v_estado->'active' is null then
     raise exception 'ensayo: el estado del piloto no es el esperado: %', v_estado;
   end if;
   update confirmar_citas.route_budget_lock set paused_until = clock_timestamp() - interval '1 minute' where singleton is true;
