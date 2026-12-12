@@ -307,7 +307,7 @@ test("Calcular ruta: los errores del servicio se dicen en claro y no se guarda n
   const ruta = await buildStaffRoute(TECH, datosAdmin);
   let guardado = 0;
   const rpc = async () => { guardado++; return { data: true, error: null }; };
-  for (const [estado, texto] of [[403, /Solo el Administrador/], [429, /límite|esperar/], [409, /agenda cambió/], [503, /desactivado/]]) {
+  for (const [estado, texto] of [[403, /Solo el Administrador/], [429, /no se puede calcular/i], [409, /agenda cambió/], [503, /desactivado/]]) {
     const invoke = async () => ({ data: null, error: { context: { status: estado } } });
     const salida = await calculateStaffRoute({ invoke, rpc, adminId: ADMIN, technicianId: TECH, date: FECHA, route: ruta });
     assert.equal(salida.status, "error");
@@ -385,8 +385,8 @@ test("Migración 049: función del Master sin direcciones privadas ni huellas; c
   assert.match(vuelta, /v_role::text not in \('admin', 'master'\)/, "la vuelta atrás deja la función del 048 con Master");
   assert.match(leer("supabase/tests/isolated/staff-route-049-isolated.sql"), /^rollback;/m);
 });
-test("Aplicación: versión 3routes40, archivos nuevos publicados y la ruta del técnico no cambia", () => {
-  assert.match(leer("index.html"), /content="3routes40"/);
+test("Aplicación: versión 3routes41, archivos nuevos publicados y la ruta del técnico no cambia", () => {
+  assert.match(leer("index.html"), /content="3routes41"/);
   const flujo = leer(".github/workflows/pages.yml");
   assert.match(flujo, /^\s+admin-route-calc\.mjs\s*$/m);
   assert.match(flujo, /^\s+staff-routes-ui\.mjs\s*$/m);

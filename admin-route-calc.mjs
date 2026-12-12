@@ -3,18 +3,38 @@
 // sin ubicación fuera, solo los tramos que falten o hayan cambiado) y lo guarda como ruta del técnico, de modo que él lo
 // ve igual al abrir Mis rutas. Consume del MISMO piloto y de los mismos límites (1.000 créditos y 200 consultas al día).
 // Solo el Administrador: la función Edge y la base lo comprueban otra vez (Master y técnicos reciben 403).
-import { addressDiagnostics, legDetails, officialAddressData, routeFingerprint, routeSources } from "./my-routes-cloud.mjs?v=3routes40";
-import { keepRecord, pendingRecord, persistableRecord, recordFrom } from "./my-routes-saved.mjs?v=3routes40";
+import { addressDiagnostics, legDetails, officialAddressData, routeFingerprint, routeSources } from "./my-routes-cloud.mjs?v=3routes41";
+import { describeRouteBlock, formatWait } from "./my-routes-pilot.mjs?v=3routes41";
+import { keepRecord, pendingRecord, persistableRecord, recordFrom } from "./my-routes-saved.mjs?v=3routes41";
 
 const MENSAJES = {
   401: "La sesión ha caducado. Vuelve a iniciar sesión.",
   403: "Solo el Administrador puede calcular la ruta de un técnico.",
   409: "La agenda cambió. Vuelve a abrir «Ver Mis rutas» e inténtalo de nuevo.",
-  429: "El piloto de rutas ha alcanzado su límite o hay que esperar un poco. Inténtalo más tarde.",
   500: "El servidor no pudo completar el cálculo de rutas.",
   502: "El proveedor de rutas devolvió un error.",
   503: "El servicio de rutas o el piloto está temporalmente desactivado.",
 };
+
+// CONFIRMAR_CITAS-057: el 429 ya no es un «límite o espera» genérico. La función dice el motivo en `code`; aquí se traduce
+// para el Administrador (que es quien puede actuar), con la espera en minutos si la hay.
+export const ADMIN_BLOCK_MESSAGES = {
+  provider_limited: "El piloto de rutas está parado: Geoapify rechazó o limitó una consulta y se paró solo (no es un límite diario). Hay que revisarlo y reactivarlo.",
+  pilot_stopped: "El piloto de rutas está desactivado. Hay que reactivarlo para poder calcular.",
+  pilot_unverified: "El piloto de rutas ha caducado (más de 24 horas sin renovarse). Hay que reactivarlo.",
+  route_too_long: "El piloto de rutas se paró porque un tramo era demasiado largo. Hay que revisarlo y reactivarlo.",
+  external_limit: "No queda margen en la cuota de Geoapify. Revisa el consumo antes de calcular.",
+  busy: "Hay otro cálculo en marcha (de otro técnico o tuyo). Vuelve a pulsar en un minuto.",
+  budget_refused: "No queda margen suficiente para este cálculo. Revisa el consumo del piloto.",
+};
+export function adminBlockMessage(body) {
+  const block = describeRouteBlock(body);
+  if (block.code === "wait") {
+    return block.retryAfterSeconds ? `Hay que esperar ${formatWait(block.retryAfterSeconds)} entre cálculos. Vuelve a pulsar entonces.`
+      : "Hay que esperar un par de minutos entre cálculos. Vuelve a pulsar entonces.";
+  }
+  return ADMIN_BLOCK_MESSAGES[block.code] ?? block.message;
+}
 
 /** Índices (en la cadena de tramos) que hay que pedir: con las dos direcciones y sin resultado válido. */
 export function legsToRequest(route) {
@@ -70,9 +90,8 @@ export async function calculateStaffRoute({ invoke, rpc, adminId, technicianId, 
       const status = response.error.context?.status ?? response.error.status;
       let detail;
       try { detail = await response.error.context?.clone?.().json(); } catch { /* Mensaje genérico. */ }
-      const wait = Number.isInteger(detail?.retryAfterSeconds) && detail.retryAfterSeconds > 0
-        ? ` Espera ${Math.ceil(detail.retryAfterSeconds / 60)} min.` : "";
-      return { status: "error", message: (MENSAJES[status] ?? "No se pudo calcular la ruta.") + (status === 429 ? wait : "") };
+      if (status === 429) return { status: "error", message: adminBlockMessage(detail) };
+      return { status: "error", message: MENSAJES[status] ?? "No se pudo calcular la ruta." };
     }
     data = response.data;
   } catch { return { status: "error", message: "No se pudo conectar con el servicio de rutas." }; }
