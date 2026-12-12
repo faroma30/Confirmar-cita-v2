@@ -1,27 +1,27 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes45";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes45";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes46";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes46";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes45";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes45";
-import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes45";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes45";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes45";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes45";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes45";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes45";
-import { createPushUI } from "./push-ui.mjs?v=3routes45";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes45";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes45";
-import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes45";
-import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes45";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes45";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes45";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes45";
-import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes45";
-import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes45";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes45";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes45";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes45";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes46";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes46";
+import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes46";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes46";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes46";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes46";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes46";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes46";
+import { createPushUI } from "./push-ui.mjs?v=3routes46";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes46";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes46";
+import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes46";
+import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes46";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes46";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes46";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes46";
+import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes46";
+import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes46";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes46";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes46";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes46";
 
 const $ = (id) => document.getElementById(id);
 // CONFIRMAR_CITAS-046/049: «Enviar a EnRuta» del script de TOA abre la app con la ruta en el fragmento (#toa=…).
@@ -104,7 +104,7 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes45";
+const APP_BUILD = "3routes46";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -142,7 +142,7 @@ async function selectTool(tool, { push = true } = {}) {
     $("labelQrPanel").textContent = "Preparando Etiqueta QR…";
     try {
       if (!labelLoadPromise) {
-        labelLoadPromise = import("./label-qr-ui.mjs?v=3routes45").then(module => module.mountLabelQr($("labelQrPanel"), userId));
+        labelLoadPromise = import("./label-qr-ui.mjs?v=3routes46").then(module => module.mountLabelQr($("labelQrPanel"), userId));
         labelLoadPromise.catch(() => {});
       }
       const instance = await labelLoadPromise;

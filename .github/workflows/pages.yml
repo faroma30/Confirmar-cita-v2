@@ -43,6 +43,8 @@ jobs:
             label-qr.css
             label-qr-core.mjs
             label-qr-reader.mjs
+            label-qr-text.mjs
+            label-qr-ocr.mjs
             label-qr-ui.mjs
             admin-locations-ui.mjs
             admin-route-calc.mjs

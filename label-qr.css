@@ -22,3 +22,9 @@
 .labelqr-full-caption { margin:0; font-size:22px; font-weight:800; text-align:center; overflow-wrap:anywhere; }
 .labelqr-brightness { margin:0; color:#414a5b; }
 html.labelqr-fullscreen-open { overflow:hidden; }
+.labelqr-hint { min-height:0; font-size:13px; font-weight:500; color:#8a5a00; }
+.labelqr-doubt input { border-color:#d99a00; background:#fffaf0; }
+.labelqr-missing input { border-color:#d92d20; background:#fff5f5; }
+.labelqr-missing .labelqr-hint { color:#b42318; }
+.labelqr-qrcheck { margin:10px 0; padding:10px 12px; border:1px solid #d99a00; border-radius:12px; background:#fffaf0; }
+.labelqr-qrcheck-text { margin:0 0 8px; font-weight:600; overflow-wrap:anywhere; }

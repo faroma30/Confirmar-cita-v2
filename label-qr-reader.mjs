@@ -184,9 +184,10 @@ export function imageStats(image) {
 
 export function diagnose(stats) {
   if (Math.max(stats.width, stats.height) < 240) return "too_small";
-  if (stats.glare > 0.12) return "glare";
   if (stats.contrast < 45) return "low_contrast";
+  // La borrosidad va antes que el reflejo: una etiqueta blanca desenfocada tiene bloques saturados sin ser un reflejo.
   if (stats.sharpness < 0.012) return "blurry";
+  if (stats.glare > 0.12) return "glare";
   return "not_found";
 }
 

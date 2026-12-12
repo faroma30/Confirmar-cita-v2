@@ -155,7 +155,7 @@ test("el lector respeta el tope de intentos y de tiempo", async () => {
 function montar({ fichero = async () => qrToPixels(encodeQr(SENSOR_A, qrcode), { scale: 10 }), compartir = async () => "shared", almacen = null } = {}) {
   const llamadas = { qr: [], estado: [], errores: [], lectura: [], pantallaCompleta: [], ocupado: [], campos: [], archivos: 0 };
   const vista = {
-    setModels() {}, setFields(campos) { llamadas.campos.push({ ...campos }); }, setMode(modo) { llamadas.modo = modo; },
+    setMarks() {}, showQrCheck() {}, setModels() {}, setFields(campos) { llamadas.campos.push({ ...campos }); }, setMode(modo) { llamadas.modo = modo; },
     status(texto, tipo) { llamadas.estado.push([texto, tipo]); }, showErrors(e) { llamadas.errores.push(e); },
     showQr(qr, texto, pie) { llamadas.qr.push(qr ? { texto, pie, size: qr.size } : null); },
     setReadText(t) { llamadas.lectura.push(t); }, setBusy(b) { llamadas.ocupado.push(b); }, clearFileInputs() { llamadas.archivos++; },
@@ -216,8 +216,9 @@ test("controlador: «Desde foto» lee, mejora, muestra lo que ha hecho, deja cor
   assert.equal(controlador.state.readText, MANDO);
   assert.deepEqual(ultimo(llamadas.qr).texto, MANDO);
   const avisos = llamadas.estado.map(([texto]) => texto).join("\n");
-  assert.match(avisos, /Mejorando la imagen: contraste ajustado/);
-  assert.match(ultimo(llamadas.estado)[0], /QR encontrado · imagen mejorada \(contraste ajustado\) · leído al 2\.º intento/);
+  // 061: primero se intenta leer el texto; sin texto de sensor y con QR (el mando), se usa el QR.
+  assert.match(avisos, /Leyendo el texto de la etiqueta/);
+  assert.match(ultimo(llamadas.estado)[0], /QR encontrado · leído al \d+\.º intento/);
   assert.deepEqual(llamadas.ocupado, [true, false]);
   assert.ok(llamadas.archivos >= 1, "se vacía el selector de archivos");
   assert.equal(almacenamiento.size, 0, "ni la foto ni lo leído se guardan");
@@ -235,8 +236,10 @@ test("controlador: una foto ilegible, un archivo que no es imagen o demasiado gr
   await ilegible.controlador.init();
   await ilegible.controlador.setMode("photo");
   await ilegible.controlador.readFile({ size: 1000, type: "image/png" });
+  // 061: una foto ilegible ya no es un callejón sin salida: se pasa al formulario para terminar a mano.
   assert.equal(ultimo(ilegible.llamadas.estado)[1], "error");
-  assert.equal(ultimo(ilegible.llamadas.estado)[0], READ_MESSAGES.not_found);
+  assert.match(ultimo(ilegible.llamadas.estado)[0], /No encuentro el número de serie: escríbelo/);
+  assert.equal(ilegible.llamadas.modo, "write");
   assert.equal(ultimo(ilegible.llamadas.qr), null);
   assert.equal(ilegible.controlador.state.busy, false);
   const otros = montar();
@@ -286,7 +289,7 @@ test("la pestaña está en la barra, se carga al tocarla y nunca se abre sola; c
   const html = leer("index.html"), app = leer("app.js");
   assert.match(html, /<button id="labelToolTab" type="button" aria-pressed="false" aria-controls="labelQrPanel">Etiqueta QR<\/button>/);
   assert.match(html, /<section id="labelQrPanel" class="hidden labelqr-panel"/);
-  assert.match(html, /<link rel="stylesheet" href="\.\/label-qr\.css\?v=3routes45">/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/label-qr\.css\?v=3routes46">/);
   const importaciones = app.match(/import\("\.\/label-qr-ui\.mjs[^)]*\)/g) || [];
   assert.equal(importaciones.length, 1);
   assert.ok(!/^import .*label-qr/m.test(app), "sin import estático");
@@ -309,9 +312,9 @@ test("se publica (HTML, CSS y módulos), y las librerías de QR ya estaban publi
   assert.ok(fs.existsSync(new URL("../wifi-connect/vendor/qrcode-generator.js", import.meta.url)));
 });
 
-test("versión 3routes45", () => {
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes45">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes45";/);
+test("versión 3routes46", () => {
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes46">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes46";/);
 });
 
 // ---------------------------------------------------------------- vista DOM con un documento simulado
@@ -410,7 +413,7 @@ test("vista: construye la pantalla, cambia de modo, recoge lo escrito y dibuja e
   delete globalThis.ImageData;
 });
 
-test("regresión (3routes45 → 3routes45): el panel de Etiqueta QR no se mueve dentro de EnRuta al arrancar (en el iPhone salía vacío)", () => {
+test("regresión (3routes46 → 3routes46): el panel de Etiqueta QR no se mueve dentro de EnRuta al arrancar (en el iPhone salía vacío)", () => {
   const app = leer("app.js"), html = leer("index.html");
   const lista = app.match(/if \(!\[([^\]]+)\]\.includes\(child\.id\)\) confirmarToolContent\.append\(child\);/)?.[1] ?? "";
   const propios = lista.match(/"(\w+)"/g).map(texto => texto.slice(1, -1));

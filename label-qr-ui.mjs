@@ -1,8 +1,10 @@
 // CONFIRMAR_CITAS-059: pestaña «Etiqueta QR». Controlador (lógica, sin DOM: se prueba con una vista falsa) y vista DOM.
 // Todo ocurre en el móvil: ni el texto ni las fotos se envían, se suben ni se guardan (solo se recuerdan el modelo y la referencia
 // del último uso, en el propio móvil). Sin servicios externos: el QR lo genera y lo lee código local (el que ya trae Wifi Connect).
-import { LABEL_FIELDS, LABEL_MODELS, buildLabelText, cleanReadText, encodeQr, labelFieldLabel, normalizeField, qrToPixels } from "./label-qr-core.mjs?v=3routes45";
-import { readLabelQr } from "./label-qr-reader.mjs?v=3routes45";
+import { LABEL_FIELDS, LABEL_MODELS, buildLabelText, cleanReadText, encodeQr, labelFieldLabel, normalizeField, qrToPixels } from "./label-qr-core.mjs?v=3routes46";
+import { READ_MESSAGES, readLabelQr } from "./label-qr-reader.mjs?v=3routes46";
+import { FIELD_NAMES, MARK_DOUBTFUL, MARK_MISSING, MARK_OK, combineReads, emptyParse } from "./label-qr-text.mjs?v=3routes46";
+import { createLabelOcr } from "./label-qr-ocr.mjs?v=3routes46";
 
 export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 export const storageKey = userId => `cc-v2-label-qr-${userId}`;
@@ -14,8 +16,10 @@ const REMEMBERED = ["model", "reference"];
  *   decodeFile(file): Promise<{data,width,height}> (RGBA); nativeDetect(image)?: Promise<string|null>;
  *   shareImage({qr, caption}): Promise<"shared"|"downloaded"|"cancelled"|"error">; storage: {getItem,setItem}|null; userId: string
  */
-export function createLabelQrController({ view, loadQrcode, loadDecoder, decodeFile, nativeDetect = null, shareImage, storage = null, userId = "" }) {
-  const state = { mode: "write", fields: Object.fromEntries(LABEL_FIELDS.map(name => [name, ""])), readText: "", current: null, busy: false, run: 0 };
+export const QR_SUPPORT_LIMITS = { maxSide: 1600, maxAttempts: 16, budgetMs: 4000 };
+
+export function createLabelQrController({ view, loadQrcode, loadDecoder, decodeFile, nativeDetect = null, readText = null, shareImage, storage = null, userId = "" }) {
+  const state = { mode: "write", fields: Object.fromEntries(LABEL_FIELDS.map(name => [name, ""])), marks: {}, qrFields: null, readText: "", current: null, busy: false, run: 0 };
 
   function remember() {
     if (!storage || !userId) return;
@@ -70,6 +74,8 @@ export function createLabelQrController({ view, loadQrcode, loadDecoder, decodeF
       // La serie conserva el espacio central mientras se escribe; los demás campos quedan en mayúsculas y sin espacios sobrantes.
       const value = String(raw ?? "").toUpperCase().replace(/\s+/g, " ").replace(/^ /, "").slice(0, 60);
       state.fields[name] = value;
+      // Al corregir un campo a mano deja de estar «dudoso» o «sin leer».
+      if (state.marks[name]) { delete state.marks[name]; view.setMarks(state.marks); }
       view.setFields(state.fields);
       if (REMEMBERED.includes(name)) remember();
       if (state.mode === "write") await refreshWrite();
@@ -81,31 +87,60 @@ export function createLabelQrController({ view, loadQrcode, loadDecoder, decodeF
       if (mode === "write") { view.setReadText(""); await refreshWrite(); }
       else { clearQr(); view.showErrors({}); view.status("Haz una foto de la etiqueta o adjunta una imagen.", "info"); view.setReadText(state.readText); if (state.readText) await show(state.readText, state.readText); }
     },
-    /** Lee el QR de una foto o imagen adjunta y rehace el QR limpio. La imagen no se guarda. */
+    /**
+     * Foto o imagen adjunta (la foto no se guarda). Lee PRIMERO el texto impreso de la etiqueta y rellena el formulario (con lo dudoso
+     * marcado); el QR de la foto es un apoyo: si coincide, «comprobado»; si no, se avisa. Si no hay texto de sensor pero el QR sí
+     * (el mando), se usa el QR. Si no se lee nada, se pasa al formulario para terminar a mano.
+     */
     async readFile(file) {
       if (state.busy) return;
       if (!file || typeof file.size !== "number" || (file.type && !String(file.type).startsWith("image/"))) { view.status("Eso no es una imagen. Elige una foto.", "error"); return; }
       if (file.size > MAX_PHOTO_BYTES) { view.status("La imagen es demasiado grande (máximo 25 MB).", "error"); return; }
       state.busy = true;
       view.setBusy(true);
+      view.showQrCheck(null);
       view.status("Preparando la imagen…", "info");
       let image = null;
       try {
         image = await decodeFile(file);
         const decode = await loadDecoder();
-        const result = await readLabelQr(image, { decode, nativeDetect, onStep: step => view.status(`Mejorando la imagen: ${step.step} (intento ${step.attempt})…`, "info") });
-        if (!result.ok) {
-          state.readText = "";
-          view.setReadText("");
-          clearQr();
-          view.status(result.message, "error");
+        view.status("Leyendo el texto de la etiqueta… (puede tardar unos segundos)", "info");
+        const qrTask = readLabelQr(image, { decode, nativeDetect, limits: QR_SUPPORT_LIMITS }).catch(() => null);
+        const textTask = readText
+          ? readText(image, { onStep: step => view.status(`Leyendo el texto de la etiqueta: ${step.step}…`, "info") }).catch(() => ({ parsed: emptyParse(), failed: true }))
+          : Promise.resolve({ parsed: emptyParse(), failed: true });
+        const [qr, text] = await Promise.all([qrTask, textTask]);
+        const decision = combineReads({ parsed: text.parsed ?? emptyParse(), qr });
+        if (decision.kind === "qr-text") {
+          state.readText = cleanReadText(decision.text);
+          view.setReadText(state.readText);
+          view.status(`QR encontrado · leído al ${qr.attempt}.º intento. Comprueba el texto y, si hace falta, corrígelo.`, "ok");
+          await show(state.readText, state.readText);
           return;
         }
-        state.readText = cleanReadText(result.text);
-        view.setReadText(state.readText);
-        const improved = result.attempt > 1 ? `imagen mejorada (${result.step})` : "imagen sin retoques";
-        view.status(`QR encontrado · ${improved} · leído al ${result.attempt}.º intento. Comprueba el texto y, si hace falta, corrígelo.`, "ok");
-        await show(state.readText, state.readText);
+        state.readText = "";
+        view.setReadText("");
+        state.qrFields = decision.qrFields ?? null;
+        for (const name of LABEL_FIELDS) state.fields[name] = decision.fields[name] ?? "";
+        state.marks = Object.fromEntries(FIELD_NAMES.filter(name => decision.marks[name] && decision.marks[name] !== MARK_OK).map(name => [name, decision.marks[name]]));
+        state.mode = "write";
+        view.setMode("write");
+        view.setFields(state.fields);
+        view.setMarks(state.marks);
+        view.showQrCheck(decision.qrCheck === "mismatch" ? { fields: decision.qrFields } : null);
+        await refreshWrite();
+        const doubts = Object.keys(state.marks).length;
+        if (decision.kind === "manual") {
+          const reason = qr && !qr.ok && ["blurry", "glare", "too_small", "low_contrast"].includes(qr.reason) ? ` ${READ_MESSAGES[qr.reason]}` : "";
+          view.status(`No encuentro el número de serie: escríbelo.${reason}`, "error");
+        } else if (decision.qrCheck === "mismatch") {
+          view.status("El QR de la foto no coincide con el texto leído. Revisa los datos o usa los del QR.", "error");
+        } else {
+          const origin = decision.source === "qr" ? "He leído los datos del QR" : "He leído los datos impresos en la etiqueta";
+          const check = decision.qrCheck === "match" ? " · comprobado con el QR" : "";
+          const review = doubts ? ` Revisa los campos marcados (${doubts}).` : " Comprueba que son correctos.";
+          view.status(`${origin}${check}.${review}`, doubts ? "info" : "ok");
+        }
       } catch {
         view.status("No se pudo abrir la imagen. Prueba con otra foto.", "error");
       } finally {
@@ -114,6 +149,18 @@ export function createLabelQrController({ view, loadQrcode, loadDecoder, decodeF
         view.setBusy(false);
         view.clearFileInputs();
       }
+    },
+    /** «Usar los datos del QR» cuando el QR y el texto no coinciden. */
+    async useQrFields() {
+      if (!state.qrFields) return;
+      for (const name of LABEL_FIELDS) state.fields[name] = state.qrFields[name] ?? "";
+      state.marks = {};
+      state.qrFields = null;
+      view.setFields(state.fields);
+      view.setMarks(state.marks);
+      view.showQrCheck(null);
+      await refreshWrite();
+      view.status("Datos del QR aplicados.", "ok");
     },
     async editReadText(raw) {
       state.readText = cleanReadText(raw);
@@ -134,14 +181,16 @@ export function createLabelQrController({ view, loadQrcode, loadDecoder, decodeF
     /** «Nuevo dispositivo»: limpia serie, lote, fecha y lo leído; conserva modelo y referencia recordados. */
     async reset() {
       for (const name of LABEL_FIELDS) if (!REMEMBERED.includes(name)) state.fields[name] = "";
-      state.readText = "";
+      state.readText = ""; state.marks = {}; state.qrFields = null;
       view.setFields(state.fields);
+      view.setMarks(state.marks);
+      view.showQrCheck(null);
       view.setReadText("");
       view.setFullscreen(false);
       view.showErrors({});
       await api.setMode("write");
     },
-    dispose() { state.run++; state.current = null; state.readText = ""; view.setFullscreen(false); view.clearFileInputs(); },
+    dispose() { state.run++; state.current = null; state.readText = ""; state.marks = {}; state.qrFields = null; view.setFullscreen(false); view.clearFileInputs(); },
   };
   return api;
 }
@@ -155,7 +204,7 @@ export function loadQrcodeLocal(doc = globalThis.document) {
   if (typeof globalThis.qrcode === "function") return Promise.resolve(globalThis.qrcode);
   qrcodePromise ??= new Promise((resolve, reject) => {
     const script = doc.createElement("script");
-    script.src = new URL("./wifi-connect/vendor/qrcode-generator.js?v=3routes45", import.meta.url).href;
+    script.src = new URL("./wifi-connect/vendor/qrcode-generator.js?v=3routes46", import.meta.url).href;
     script.onload = () => typeof globalThis.qrcode === "function" ? resolve(globalThis.qrcode) : reject(new Error("QR no disponible"));
     script.onerror = () => { qrcodePromise = null; reject(new Error("QR no disponible")); };
     doc.head.append(script);
@@ -272,7 +321,7 @@ export function createLabelQrView(root, doc = globalThis.document) {
   tabs.append(writeTab, photoTab);
 
   const status = el(doc, "p", { class: "labelqr-status", role: "status", "aria-live": "polite" });
-  const fieldInputs = {}, fieldErrors = {};
+  const fieldInputs = {}, fieldErrors = {}, fieldHints = {}, fieldBoxes = {};
   const writeBox = el(doc, "div", { class: "labelqr-write" });
   const placeholders = { serial: "3TNR 79EA", model: "GW-MC3-SHOCK", reference: "121295", lot: "40", date: "260423" };
   const models = el(doc, "datalist", { id: "labelQrModels" });
@@ -281,8 +330,10 @@ export function createLabelQrView(root, doc = globalThis.document) {
       maxLength: 60, placeholder: placeholders[name], inputMode: name === "date" ? "numeric" : "text" });
     if (name === "model") input.setAttribute("list", "labelQrModels");
     const error = el(doc, "span", { class: "labelqr-error", role: "alert" });
-    fieldInputs[name] = input; fieldErrors[name] = error;
-    writeBox.append(el(doc, "label", { class: "labelqr-field", for: input.id }, [el(doc, "span", { text: labelFieldLabel(name) + (name === "date" ? " (AAMMDD)" : "") }), input, error]));
+    const hint = el(doc, "span", { class: "labelqr-hint" });
+    const box = el(doc, "label", { class: "labelqr-field", for: input.id }, [el(doc, "span", { text: labelFieldLabel(name) + (name === "date" ? " (AAMMDD)" : "") }), input, hint, error]);
+    fieldInputs[name] = input; fieldErrors[name] = error; fieldHints[name] = hint; fieldBoxes[name] = box;
+    writeBox.append(box);
   }
   writeBox.append(models);
 
@@ -298,6 +349,10 @@ export function createLabelQrView(root, doc = globalThis.document) {
   photoBox.append(el(doc, "div", { class: "labelqr-actions" }, [cameraButton, attachButton]), cameraInput, fileInput, readLabel,
     el(doc, "p", { class: "fine", text: "La foto se lee en tu móvil y no se guarda ni se envía." }));
 
+  const qrCheck = el(doc, "div", { class: "labelqr-qrcheck hidden" });
+  const qrCheckText = el(doc, "p", { class: "labelqr-qrcheck-text" });
+  const useQrButton = el(doc, "button", { type: "button", class: "button secondary", text: "Usar los datos del QR" });
+  qrCheck.append(qrCheckText, useQrButton);
   const result = el(doc, "div", { class: "labelqr-result hidden" });
   const canvas = el(doc, "canvas", { class: "labelqr-canvas", role: "img", "aria-label": "Código QR de la etiqueta" });
   const caption = el(doc, "p", { class: "labelqr-caption" });
@@ -313,7 +368,7 @@ export function createLabelQrView(root, doc = globalThis.document) {
   full.append(fullCanvas, fullCaption, el(doc, "p", { class: "labelqr-brightness", text: "Sube el brillo de la pantalla al máximo." }), fullClose);
 
   root.append(el(doc, "h2", { text: "Etiqueta QR" }), el(doc, "p", { class: "muted", text: "Crea el QR de la etiqueta de un dispositivo. Todo se hace en tu móvil." }),
-    tabs, status, writeBox, photoBox, result, full);
+    tabs, status, qrCheck, writeBox, photoBox, result, full);
 
   let handlers = {};
   const bind = (node, type, fn) => node.addEventListener(type, fn);
@@ -326,6 +381,20 @@ export function createLabelQrView(root, doc = globalThis.document) {
       writeBox.classList.toggle("hidden", mode !== "write"); photoBox.classList.toggle("hidden", mode !== "photo");
     },
     status(text, kind = "info") { status.textContent = text; status.dataset.kind = kind; status.classList.toggle("hidden", !text); },
+    /** Marca de cada campo leído de la foto: «doubtful» (revísalo) o «missing» (escríbelo). */
+    setMarks(marks) {
+      const hints = { [MARK_DOUBTFUL]: "Revísalo: no estoy seguro de esta lectura.", [MARK_MISSING]: "No se pudo leer: escríbelo." };
+      for (const name of LABEL_FIELDS) {
+        const mark = marks[name];
+        fieldBoxes[name].classList.toggle("labelqr-doubt", mark === MARK_DOUBTFUL);
+        fieldBoxes[name].classList.toggle("labelqr-missing", mark === MARK_MISSING);
+        fieldHints[name].textContent = hints[mark] ?? "";
+      }
+    },
+    showQrCheck(info) {
+      qrCheck.classList.toggle("hidden", !info);
+      qrCheckText.textContent = info?.fields ? `El QR de la foto dice: ${LABEL_FIELDS.map(name => info.fields[name]).filter(Boolean).join(" ")}` : "";
+    },
     showErrors(errors) { for (const name of LABEL_FIELDS) fieldErrors[name].textContent = errors[name] ?? ""; },
     showQr(qr, text = "", captionText = "") {
       result.classList.toggle("hidden", !qr);
@@ -356,6 +425,7 @@ export function createLabelQrView(root, doc = globalThis.document) {
   bind(fullClose, "click", () => handlers.closeFullscreen?.());
   bind(shareButton, "click", () => handlers.share?.());
   bind(resetButton, "click", () => handlers.reset?.());
+  bind(useQrButton, "click", () => handlers.useQr?.());
   bind(full, "keydown", event => { if (event.key === "Escape") handlers.closeFullscreen?.(); });
   return view;
 }
@@ -363,15 +433,16 @@ export function createLabelQrView(root, doc = globalThis.document) {
 /** Monta la pestaña. Devuelve `{ suspend, resume, dispose }` para el cambio de pestaña y el cierre de sesión. */
 export async function mountLabelQr(root, userId, { doc = globalThis.document, storage = globalThis.localStorage } = {}) {
   const view = createLabelQrView(root, doc);
+  const labelOcr = createLabelOcr();
   const controller = createLabelQrController({
     view, loadQrcode: () => loadQrcodeLocal(doc), loadDecoder: loadDecoderLocal, decodeFile: file => decodeImageFile(file, { doc }),
-    nativeDetect: createNativeDetect(), shareImage: createShareImage({ doc }), storage, userId,
+    nativeDetect: createNativeDetect(), readText: (image, options) => labelOcr.read(image, options), shareImage: createShareImage({ doc }), storage, userId,
   });
   view.on({
     setMode: mode => controller.setMode(mode), setField: (name, value) => controller.setField(name, value),
     readFile: file => controller.readFile(file), editReadText: value => controller.editReadText(value),
     openFullscreen: () => controller.openFullscreen(), closeFullscreen: () => controller.closeFullscreen(),
-    share: () => controller.share(), reset: () => controller.reset(),
+    share: () => controller.share(), reset: () => controller.reset(), useQr: () => controller.useQrFields(),
   });
   await controller.init();
   // Se precargan las dos librerías locales para poder seguir sin conexión una vez abierta la pestaña.
@@ -379,6 +450,6 @@ export async function mountLabelQr(root, userId, { doc = globalThis.document, st
   return {
     suspend() { controller.closeFullscreen(); },
     resume() {},
-    dispose() { controller.dispose(); root.replaceChildren(); },
+    dispose() { controller.dispose(); void labelOcr.dispose(); root.replaceChildren(); },
   };
 }
