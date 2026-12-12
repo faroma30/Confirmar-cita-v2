@@ -180,7 +180,7 @@ test("«TOA · Texto/Script»: el código de siempre y dos técnicos habilitados
 test("app.js: el botón de TOA lo ven los técnicos de la lista y los dos nuevos; la privacidad por rol no cambia", () => {
   const app = leer("app.js");
   assert.match(app, /const toaImportAllowed = \(\) => activeProfile\?\.role === "technician"\n\s+&& \(toaPasteAllowed\(readToaCode\(activeUser\?\.id\)\) \|\| toaPasteAllowedUser\(activeUser\?\.id\)\);/);
-  assert.match(app, /import \{[^}]*toaPasteAllowedUser[^}]*\} from "\.\/toa-import\.mjs\?v=3routes44";/);
+  assert.match(app, /import \{[^}]*toaPasteAllowedUser[^}]*\} from "\.\/toa-import\.mjs\?v=3routes45";/);
   // Solo técnicos: un Administrador o un Master con ese identificador no tendría el botón.
   assert.match(app, /activeProfile\?\.role === "technician"/);
   for (const archivo of ["my-routes-ui.mjs", "admin-locations-ui.mjs", "my-routes.mjs", "index.html"]) {
@@ -195,7 +195,7 @@ test("«Calcular desplazamientos» sin actividades dice que falta importar el d�
   assert.match(leer("staff-routes-ui.mjs"), /town_center/);
 });
 
-test("versión 3routes44 publicada en la web y ninguna referencia a la anterior", () => {
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes44">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes44";/);
+test("versión 3routes45 publicada en la web y ninguna referencia a la anterior", () => {
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes45">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes45";/);
 });

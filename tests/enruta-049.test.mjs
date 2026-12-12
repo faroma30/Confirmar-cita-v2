@@ -386,8 +386,8 @@ test("Migración 049: función del Master sin direcciones privadas ni huellas; c
   assert.match(vuelta, /v_role::text not in \('admin', 'master'\)/, "la vuelta atrás deja la función del 048 con Master");
   assert.match(leer("supabase/tests/isolated/staff-route-049-isolated.sql"), /^rollback;/m);
 });
-test("Aplicación: versión 3routes44, archivos nuevos publicados y la ruta del técnico no cambia", () => {
-  assert.match(leer("index.html"), /content="3routes44"/);
+test("Aplicación: versión 3routes45, archivos nuevos publicados y la ruta del técnico no cambia", () => {
+  assert.match(leer("index.html"), /content="3routes45"/);
   const flujo = leer(".github/workflows/pages.yml");
   assert.match(flujo, /^\s+admin-route-calc\.mjs\s*$/m);
   assert.match(flujo, /^\s+staff-routes-ui\.mjs\s*$/m);

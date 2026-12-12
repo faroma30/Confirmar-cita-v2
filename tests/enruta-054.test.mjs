@@ -456,9 +456,9 @@ test("sesión: un fallo del servidor (5xx) al comprobar la sesión no la cierra;
   assert.doesNotMatch(leer("release-update.mjs"), /signOut|removeItem|localStorage|sessionStorage/);
 });
 
-test("versión 3routes44 publicada en la web y ninguna referencia a la anterior", () => {
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes44">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes44";/);
+test("versión 3routes45 publicada en la web y ninguna referencia a la anterior", () => {
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes45">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes45";/);
   for (const archivo of fs.readdirSync(new URL("../", import.meta.url)).filter(nombre => /\.(?:mjs|js|html)$/.test(nombre))) {
     assert.doesNotMatch(leer(archivo), /3routes38/, archivo);
   }
