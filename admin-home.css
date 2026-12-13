@@ -86,3 +86,7 @@ body.is-admin #workspaceWelcome { display:none; }
   .admin-bar-row { padding:8px 10px; }
   .admin-toolbar > .admin-team-host, .admin-toolbar > .button { flex:1 1 auto; }
 }
+.admin-row-last { color:#3b6a4f; }
+.admin-activity-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; align-items:end; margin:8px 0 12px; }
+.admin-activity-filters label { margin:0; font-size:13px; }
+.usage-notice { margin:10px 0; color:#4a5a5f; }

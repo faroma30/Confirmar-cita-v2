@@ -1,8 +1,8 @@
-import { editableAddress } from "./my-routes-address.mjs?v=3routes47";
-import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes47";
-import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes47";
-import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes47";
-import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes47";
+import { editableAddress } from "./my-routes-address.mjs?v=3routes48";
+import { bindAddressAssistant } from "./my-routes-autocomplete.mjs?v=3routes48";
+import { arrivalAfter, buildLegs, combineActivities, dayFreeTime, estimateLeg, formatMinutes, formatRouteLocation, freeTimeBetween, homeArrival, legSlack, locationlessEdits, mapsLink, mayArriveLate, recommendedDeparture, routeLocationFields, routeLocationKinds, sendableRouteLocation, shortAddress, validateRouteLocation, validateRouteLocations } from "./my-routes.mjs?v=3routes48";
+import { canOfferPilotStop, countdownClock, describePilot, madridClock, stopConfirmation, waitMessage } from "./my-routes-pilot.mjs?v=3routes48";
+import { absorbRecord, agendaVersion, createAutoAttempts, keepRecord, legSignatures, lookupRecord, madridDay, memorySignatures, pendingRecord, recordFrom, savableDate } from "./my-routes-saved.mjs?v=3routes48";
 
 // CONFIRMAR_CITAS-027: ubicación de una corrección (calle tal como se escribe, con su tipo de vía), o null si
 // tiene caracteres que no se pueden enviar. Mismas reglas que «Editar» y que el servidor.
@@ -17,7 +17,7 @@ export function correctedLocation(base, street, number, municipality) {
   } catch { return null; }
 }
 
-export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities, provider = null, autocomplete = null, preferencesStore = null, homeConsent = null, now = () => new Date(), confirmAction = null, savedDays = null, autoCalculation = false, autoStorage = null,
+export function mountMyRoutes({ onUsage = null, panel, agenda, getActor, getDate, loadActivities, provider = null, autocomplete = null, preferencesStore = null, homeConsent = null, now = () => new Date(), confirmAction = null, savedDays = null, autoCalculation = false, autoStorage = null,
   timers = { set: (task, ms) => setTimeout(task, ms), clear: id => clearTimeout(id) } }) {
   const settings = preferencesStore;
   const find = id => panel.querySelector("#" + id);
@@ -175,6 +175,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
     let failure = null;
     try { failure = await refresh(true, correction?.date === date.value ? correction.keys : null); }
     finally { pilotBusy = false; syncCalculate(); }
+    try { onUsage?.("route_calc", { outcome: failure ? "error" : "calculated" }); } catch { /* registrar nunca rompe nada */ }
     if (failure && actor === technicianId()) {
       // Las tarjetas siguen a la vista: se repintan sin calcular ni gastar nada.
       if (!view.hidden) await refresh();
@@ -235,9 +236,13 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
       if (alive()) await plan.store(batch, estimates);
       autoNotices.set(day, batch?.length
         ? calculationText(estimates.filter(Boolean).length, plan.legs.length) : autoFailureText);
+      if (batch?.length) {
+        try { onUsage?.("route_calc", { outcome: estimates.filter(Boolean).length >= plan.legs.length ? "calculated" : "partial" }); } catch { /* sin efecto */ }
+      }
     } catch (error) {
       failure = error;
       autoNotices.set(day, error?.code === "route_request" ? error.message : autoFailureText);
+      try { onUsage?.("route_calc", { outcome: "error" }); } catch { /* sin efecto */ }
     } finally {
       autoRunning = false;
       pilotBusy = false;
@@ -1160,6 +1165,7 @@ export function mountMyRoutes({ panel, agenda, getActor, getDate, loadActivities
     settingsNotice.textContent = "Guardando ajustes…";
     try {
       await settings.write(prefs);
+      try { onUsage?.("addresses"); } catch { /* sin efecto */ }
       if (isCurrentSettings(actorId, run)) returnToRoute({ refreshRoute: true });
     } catch {
       if (isCurrentSettings(actorId, run)) settingsNotice.textContent = "No se pudieron guardar los ajustes. Vuelve a intentarlo.";

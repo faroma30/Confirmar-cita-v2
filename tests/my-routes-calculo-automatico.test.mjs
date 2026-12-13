@@ -327,7 +327,7 @@ async function oracleImport({ error = null, changeDate = false } = {}) {
     matchesAppointment: () => false, stableSourceKey: async () => "", compareImportedAppointment: () => [],
     supabase: { rpc: async () => { if (changeDate) scope.setDate("2026-12-09"); return { data: 0, error }; } },
     oracleImportFailure: () => failures.push(true), loadOwnAppointments: async () => true,
-    myRoutes: { imported: date => { imports.push(date); return Promise.resolve(); } },
+    usage: { log: () => Promise.resolve(false) }, myRoutes: { imported: date => { imports.push(date); return Promise.resolve(); } },
   };
   const fn = new Function("scope", ...Object.keys(scope), "let appointmentDate = " + JSON.stringify(TOMORROW)
     + ";\nscope.setDate = value => { appointmentDate = value; };\n" + body + "\nreturn saveOracleText;");

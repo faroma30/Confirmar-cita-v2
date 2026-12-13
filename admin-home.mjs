@@ -1,6 +1,6 @@
 // CONFIRMAR_CITAS-060: inicio del Administrador ordenado y compacto. Lógica pura y componentes DOM (con `doc` inyectado, se prueban sin
 // navegador). Solo muestra datos reales que ya llegan de la base o de la función de rutas: lo que no existe no se inventa.
-import { describePilot, madridClock, madridDayTime } from "./my-routes-pilot.mjs?v=3routes47";
+import { describePilot, madridClock, madridDayTime } from "./my-routes-pilot.mjs?v=3routes48";
 
 export const ROLE_LABELS = { admin: "Administrador", master: "Master", technician: "Técnico" };
 export const STATUS_LABELS = { active: "Activo", disabled: "Desactivado", pending: "Pendiente" };
@@ -121,6 +121,43 @@ export function recentActivity(items, limit = 3) {
   }));
 }
 
+// ---------------------------------------------------------------- actividad de uso (062)
+export const USAGE_LABELS = Object.freeze({
+  entry: "Entró en la app", sign_out: "Cerró sesión", toa_import: "Importó la ruta", whatsapp: "Abrió WhatsApp", appointment_status: "Cambió el estado de una cita",
+  route_calc: "Calculó la ruta", tool_wifi: "Usó Wifi Connect", tool_label: "Usó Etiqueta QR", addresses: "Actualizó sus direcciones",
+});
+export const OUTCOME_LABELS = Object.freeze({ calculated: "calculada", partial: "en parte", error: "con error", pending: "a pendiente", confirmed: "a confirmada", cancelled: "a cancelada" });
+export const ACTIVITY_KINDS = Object.freeze([["", "Todos"], ["entries", "Entradas"], ["routes", "Rutas"], ["appointments", "Citas"], ["tools", "Herramientas"], ["management", "Gestión"]]);
+
+/** Texto de una entrada de la actividad: solo lo que llega de la base (tipo, un número y un resultado cerrado). */
+export function activityText(item) {
+  if (item.source === "audit") return `${AUDIT_LABELS[item.kind] ?? "Operación administrativa"}${item.user_name ? " · " + item.user_name : ""}`;
+  const base = USAGE_LABELS[item.kind] ?? "Actividad";
+  const extra = [];
+  if (Number.isInteger(item.quantity)) extra.push(item.kind === "toa_import" ? `${item.quantity} actividades` : item.kind === "whatsapp" ? `${item.quantity} cita` : String(item.quantity));
+  if (item.outcome && OUTCOME_LABELS[item.outcome]) extra.push(OUTCOME_LABELS[item.outcome]);
+  return `${item.user_name ?? "Persona"} · ${base}${extra.length ? " (" + extra.join(", ") + ")" : ""}`;
+}
+
+export function activityEntries(items, limit = 50) {
+  return (Array.isArray(items) ? items : []).slice(0, limit).map(item => ({
+    title: activityText(item),
+    detail: [item.source === "usage" ? ROLE_LABELS[item.role] ?? "" : "", Array.isArray(item.teams) ? item.teams.join(" · ") : "", compactStamp(item.created_at)].filter(Boolean).join(" · "),
+  }));
+}
+
+const madridDay = date => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+/** «Última entrada: hoy 08:12», «ayer 18:03», «hace 3 días» o «sin entradas en 30 días». */
+export function lastEntryText(iso, now = new Date()) {
+  const when = typeof iso === "string" ? new Date(iso) : null;
+  if (!when || !Number.isFinite(when.getTime())) return "Sin entradas en 30 días";
+  const clock = madridClock(when);
+  const days = Math.round((Date.parse(madridDay(now) + "T00:00:00Z") - Date.parse(madridDay(when) + "T00:00:00Z")) / 86400000);
+  if (days <= 0) return `Última entrada: hoy ${clock}`;
+  if (days === 1) return `Última entrada: ayer ${clock}`;
+  return `Última entrada: hace ${days} días`;
+}
+
 // ---------------------------------------------------------------- DOM
 function el(doc, tag, props = {}, children = []) {
   const node = doc.createElement(tag);
@@ -146,7 +183,7 @@ export function renderCards(doc, container, cards) {
  * Una persona de la lista: nombre, rol, estado de su ruta de hoy, «Ver ruta» (solo técnicos y solo si se puede) y el menú «⋯» con TODAS las
  * acciones que antes estaban en «Acciones».
  */
-export function buildAccountRow(doc, { profile, teamNames = [], route = null, onViewRoute = null, actions = [] }) {
+export function buildAccountRow(doc, { profile, teamNames = [], route = null, onViewRoute = null, actions = [], lastEntry = "" }) {
   const initial = String(profile.display_name ?? "?").trim().charAt(0).toLocaleUpperCase("es-ES") || "?";
   const meta = [profile.employee_id_display ? `Matrícula ${profile.employee_id_display}` : "", teamNames.length ? teamNames.join(" · ") : "Sin equipo"].filter(Boolean).join(" · ");
   const state = el(doc, "span", { class: "admin-row-state" });
@@ -159,7 +196,8 @@ export function buildAccountRow(doc, { profile, teamNames = [], route = null, on
   const row = el(doc, "article", { class: `admin-row${profile.status === "disabled" ? " admin-row-disabled" : ""}`, "data-user": profile.user_id ?? "" }, [
     el(doc, "div", { class: "admin-row-id" }, [
       el(doc, "span", { class: "admin-avatar", "aria-hidden": "true", text: initial }),
-      el(doc, "span", { class: "admin-row-text" }, [el(doc, "strong", { text: profile.display_name ?? "" }), el(doc, "small", { text: meta })]),
+      el(doc, "span", { class: "admin-row-text" }, [el(doc, "strong", { text: profile.display_name ?? "" }), el(doc, "small", { text: meta }),
+        ...(lastEntry ? [el(doc, "small", { class: "admin-row-last", text: lastEntry })] : [])]),
     ]),
     el(doc, "span", { class: "admin-row-role", text: ROLE_LABELS[profile.role] ?? "" }),
     state,

@@ -1,29 +1,30 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes47";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes47";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes48";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes48";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes47";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes47";
-import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes47";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes47";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes47";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes47";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes47";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes47";
-import { createPushUI } from "./push-ui.mjs?v=3routes47";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes47";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes47";
-import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes47";
-import { buildStaffRoute, createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes47";
-import { createAdminPilotPanel } from "./admin-pilot-panel.mjs?v=3routes47";
-import { buildAccountRow, buildTeamMenu, classifyRoute, filterHomeAccounts, pilotCard, recentActivity, renderCards, renderRecent, routesCard, routesPill, techniciansCard } from "./admin-home.mjs?v=3routes47";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes47";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes47";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes47";
-import { filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes47";
-import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes47";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes47";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes47";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes47";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes48";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes48";
+import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes48";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes48";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes48";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes48";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes48";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes48";
+import { createPushUI } from "./push-ui.mjs?v=3routes48";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes48";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes48";
+import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes48";
+import { buildStaffRoute, createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes48";
+import { createUsageLogger } from "./usage-log.mjs?v=3routes48";
+import { createAdminPilotPanel } from "./admin-pilot-panel.mjs?v=3routes48";
+import { activityEntries, buildAccountRow, buildTeamMenu, classifyRoute, filterHomeAccounts, lastEntryText, pilotCard, renderCards, renderRecent, routesCard, routesPill, techniciansCard } from "./admin-home.mjs?v=3routes48";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes48";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes48";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes48";
+import { filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes48";
+import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes48";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes48";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes48";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes48";
 
 const $ = (id) => document.getElementById(id);
 // CONFIRMAR_CITAS-046/049: «Enviar a EnRuta» del script de TOA abre la app con la ruta en el fragmento (#toa=…).
@@ -112,7 +113,7 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes47";
+const APP_BUILD = "3routes48";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -154,7 +155,7 @@ async function selectTool(tool, { push = true } = {}) {
     $("labelQrPanel").textContent = "Preparando Etiqueta QR…";
     try {
       if (!labelLoadPromise) {
-        labelLoadPromise = import("./label-qr-ui.mjs?v=3routes47").then(module => module.mountLabelQr($("labelQrPanel"), userId));
+        labelLoadPromise = import("./label-qr-ui.mjs?v=3routes48").then(module => module.mountLabelQr($("labelQrPanel"), userId));
         labelLoadPromise.catch(() => {});
       }
       const instance = await labelLoadPromise;
@@ -223,6 +224,8 @@ async function selectTool(tool, { push = true } = {}) {
   selectedTool = tool;
   if (tool === "wifi") wifiInstance?.resume();
   if (tool === "label") labelInstance?.resume();
+  if (tool === "wifi") void usage.log("tool_wifi");
+  if (tool === "label") void usage.log("tool_label");
   try { localStorage.setItem(toolStorageKey(activeUser.id), tool); } catch {}
   if (push) {
     try { history.pushState({ ...(history.state ?? {}), ccTool: tool }, "", location.href); } catch {}
@@ -311,6 +314,11 @@ const adminPilotPanel = createAdminPilotPanel({
   confirmAction: message => window.confirm(message), current: () => adminPilotGeneration, alwaysShow: true,
   onState: (_, state) => { adminPilotState = state ?? null; updateAdminRoutesPill(); renderAdminHomeCards(); },
 });
+// CONFIRMAR_CITAS-062: actividad de uso de técnicos y Masters (solo hechos, sin datos de clientes; no frena nunca la app).
+const usage = createUsageLogger({
+  rpc: (name, args) => supabase.rpc(name, args), getProfile: () => activeProfile, getUserId: () => activeUser?.id,
+  storage: (() => { try { return window.localStorage; } catch { return null; } })(),
+});
 function updateAdminRoutesPill() {
   const pill = $("adminRoutesStatus");
   const info = adminPilotState ? routesPill(adminPilotState, new Date()) : null;
@@ -361,6 +369,8 @@ async function refreshAdminRoutes() {
 }
 function refreshAdminHome() {
   if (activeProfile?.role !== "admin" || selectedAdminView !== "management") return;
+  void loadAdminLastEntries();
+  void loadAdminRecent();
   void refreshAdminPilot();
   void refreshAdminRoutes();
 }
@@ -471,6 +481,7 @@ function finishWorkspaceLoading(diagnostic) {
   diagnostic.panelShellMs ??= performance.now() - diagnostic.startedAt;
   publishLoginDiagnostic(diagnostic, null, "panel_shell_ready");
   void issuesUI.refreshIndicator();
+  void usage.log("entry");
   restoreToolSelection();
   void pushUI.refresh();
 }
@@ -500,7 +511,7 @@ function clearRolePanelResults() {
   masterTeamTechnicians = new Map();
   masterRouteRows = [];
   $("masterRouteFilters").replaceChildren();
-  adminHomeRoutes = null; adminPilotState = null; adminHomeTeamId = ""; adminRoutesGeneration++; adminPilotGeneration++;
+  adminHomeRoutes = null; adminPilotState = null; adminHomeTeamId = ""; adminLastEntries = null; adminRoutesGeneration++; adminPilotGeneration++;
   for (const id of ["adminSummary", "adminRecent", "adminAccounts", "adminActivity",
     "masterSummaryTotals", "masterSummaryTechnicians"]) {
     $(id).replaceChildren();
@@ -1276,6 +1287,7 @@ async function openAppointmentWhatsApp(row, customMessage = "") {
     return;
   }
   row.contacted_at = data;
+  void usage.log("whatsapp", { quantity: 1 });
   renderAppointments();
   appointmentNotice("WhatsApp abierto. El registro no confirma que se haya enviado el mensaje.", "success");
 }
@@ -1400,6 +1412,7 @@ async function changeAppointmentStatus(row, status, initialReason = "") {
     const { error } = await supabase.rpc("cc_set_appointment_status", { p_appointment_id: row.id, p_new_status: status });
     if (error) { appointmentNotice("No se pudo cambiar el estado.", "error"); return; }
   }
+  void usage.log("appointment_status", { outcome: status });
   appointmentNotice(`Cita actualizada: ${humanStatus(status)}.`, "success");
   await loadOwnAppointments(appointmentDate);
   showUndoToast(`Marcada como ${humanStatus(status).toLowerCase()}`, async () => {
@@ -1584,6 +1597,7 @@ async function saveParsedAgenda(parsed, afterSaved) {
   if (result.error) { oracleImportFailure("Importar agenda", result); return; }
   importChangesBySource.clear();
   for (const [key, changes] of changesBySource) importChangesBySource.set(key, changes);
+  void usage.log("toa_import", { quantity: rows.length + parsed.ignored.length });
   afterSaved();
   if (await loadOwnAppointments(date) && activeUser?.id === actor && appointmentDate === date) {
     appointmentNotice(`Importación guardada: ${Number(result.data) || 0} instalaciones y ${parsed.ignored.length} actividades no confirmables.`, "success");
@@ -1921,7 +1935,8 @@ async function loadAdminPanel() {
   }
   renderAdminHomeCards();
   renderAdminAccounts();
-  void loadAdminActivity();
+  void loadAdminRecent();
+  void loadAdminLastEntries();
   refreshAdminHome();
   return true;
 }
@@ -2022,12 +2037,17 @@ function renderAdminAccounts() {
         });
       }
     }
+    if (profile.role === "technician" || profile.role === "master") {
+      actions.push({ label: "Ver actividad", run: () => openAdminActivity({ userId: profile.user_id }) });
+    }
     // «Ver Mis rutas» ya no está en el menú: es el botón «Ver ruta» de la fila (solo técnicos, solo el Administrador).
     const canView = profile.role === "technician" && activeProfile?.role === "admin";
     const routeState = profile.role === "technician" && profile.status === "active"
       ? (adminHomeRoutes ? adminHomeRoutes.get(profile.user_id) ?? "error" : "loading") : null;
     target.append(buildAccountRow(document, {
       profile, teamNames: names, route: routeState, actions,
+      lastEntry: adminLastEntries && (profile.role === "technician" || profile.role === "master") && profile.status === "active"
+        ? lastEntryText(adminLastEntries.get(profile.user_id) ?? null, new Date()) : "",
       onViewRoute: canView ? () => staffRoutesUI.open(profile) : null,
     }));
   }
@@ -2040,49 +2060,68 @@ function renderAdminAccounts() {
   }
 }
 
-const ADMIN_AUDIT_LABELS = Object.freeze({
-  account_created: "Cuenta creada", account_status_changed: "Estado de cuenta cambiado",
-  credential_reset_started: "Restablecimiento iniciado",
-  credential_reset_completed: "Restablecimiento completado",
-  team_created: "Equipo creado", team_renamed: "Equipo renombrado",
-  team_activated: "Equipo activado", team_deactivated: "Equipo desactivado",
-  master_team_assigned: "Master asignado", master_team_removed: "Master retirado",
-  technician_team_activated: "Técnico activado en equipo",
-  technician_team_deactivated: "Técnico desactivado en equipo",
-});
-
+// CONFIRMAR_CITAS-062: actividad de técnicos y Masters (y la de gestión de siempre) con filtros; «Última entrada» de cada persona.
+let adminLastEntries = null;
+async function loadAdminLastEntries() {
+  if (activeProfile?.role !== "admin") return;
+  try {
+    const { data, error } = await supabase.rpc("cc_usage_last_entries");
+    if (error || !Array.isArray(data)) return;
+    adminLastEntries = new Map(data.map((item) => [item.user_id, item.last_entry_at]));
+    renderAdminAccounts();
+  } catch { /* sin datos: la lista sigue sin «Última entrada» */ }
+}
+async function loadAdminRecent() {
+  const target = $("adminRecent");
+  const { data, error } = await supabase.rpc("cc_usage_activity", { p_limit: 5, p_offset: 0 });
+  if (activeProfile?.role !== "admin") return;
+  if (error || !data || !Array.isArray(data.items)) {
+    const note = document.createElement("p"); note.className = "admin-empty"; note.textContent = "No se pudo cargar la actividad.";
+    target.replaceChildren(note);
+    return;
+  }
+  renderRecent(document, target, activityEntries(data.items, 5));
+}
+function fillActivityPeople() {
+  const select = $("adminActivityUser");
+  const keep = select.value;
+  select.replaceChildren(new Option("Todas", ""), ...adminAccounts.filter((item) => item.role === "technician" || item.role === "master")
+    .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name), "es")).map((item) => new Option(item.display_name, item.user_id)));
+  if (adminAccounts.some((item) => item.user_id === keep)) select.value = keep;
+}
+function openAdminActivity({ userId = "" } = {}) {
+  fillActivityPeople();
+  for (const id of ["adminActivityUser", "adminActivityRole", "adminActivityKind", "adminActivityDay"]) $(id).value = "";
+  if (userId) $("adminActivityUser").value = userId;
+  adminActivityOffset = 0;
+  $("adminActivityDialog").showModal();
+  void loadAdminActivity();
+}
 async function loadAdminActivity() {
   const target = $("adminActivity");
   target.textContent = "Cargando actividad…";
-  const { data, error } = await supabase.rpc("cc_admin_audit_page", {
+  const { data, error } = await supabase.rpc("cc_usage_activity", {
     p_limit: ADMIN_ACTIVITY_PAGE_SIZE, p_offset: adminActivityOffset,
+    p_user_id: $("adminActivityUser").value || null, p_role: $("adminActivityRole").value || null,
+    p_kind: $("adminActivityKind").value || null, p_day: $("adminActivityDay").value || null,
   });
   if (activeProfile?.role !== "admin") return;
   target.replaceChildren();
   if (error || !data || !Array.isArray(data.items)) {
-    target.textContent = "No se pudo cargar el historial de actividad.";
-    if (adminActivityOffset === 0) { const recent = $("adminRecent"); const note = document.createElement("p"); note.className = "admin-empty"; note.textContent = "No se pudo cargar la actividad."; recent.replaceChildren(note); }
+    target.textContent = "No se pudo cargar la actividad.";
     $("adminActivityPage").textContent = "";
     $("adminActivityPrevious").disabled = true;
     $("adminActivityNext").disabled = true;
     return;
   }
   const total = Math.max(0, Number(data.total) || 0);
-  // 060: las 3 últimas del historial (primera página) alimentan «Actividad reciente».
-  if (adminActivityOffset === 0) renderRecent(document, $("adminRecent"), recentActivity(data.items, 3));
-  for (const row of data.items) {
+  for (const entry of activityEntries(data.items, ADMIN_ACTIVITY_PAGE_SIZE)) {
     const card = document.createElement("article"); card.className = "dashboard-activity";
-    const heading = document.createElement("strong");
-    heading.textContent = ADMIN_AUDIT_LABELS[row.action] ?? "Operación administrativa";
-    const detail = document.createElement("span");
-    detail.textContent = [row.actor ? `Responsable: ${row.actor}` : "",
-      row.target ? `Objetivo: ${row.target}` : "",
-      row.team ? `Equipo: ${row.team}` : ""].filter(Boolean).join(" · ");
-    const date = document.createElement("time");
-    date.textContent = new Date(row.created_at).toLocaleString("es-ES", { timeZone: "Europe/Madrid" });
-    card.append(heading, detail, date); target.append(card);
+    const heading = document.createElement("strong"); heading.textContent = entry.title;
+    const detail = document.createElement("span"); detail.textContent = entry.detail;
+    card.append(heading, detail); target.append(card);
   }
-  if (!target.childElementCount) target.textContent = "No hay actividad administrativa registrada.";
+  if (!target.childElementCount) target.textContent = "No hay actividad con esos filtros.";
   $("adminActivityPage").textContent = total
     ? `${adminActivityOffset + 1}–${Math.min(adminActivityOffset + data.items.length, total)} de ${total}`
     : "0 registros";
@@ -2238,6 +2277,8 @@ const myRoutesGeoapify = config.myRoutesGeoapifyEnabled === true
 // CONFIRMAR_CITAS-048: buscador de direcciones del Administrador (misma función, solo la acción `suggest`).
 const adminAddressSuggest = myRoutesGeoapify ? createCloudAddressSuggest(myRoutesGeoapify, { role: "admin" }) : null;
 const myRoutes = mountMyRoutes({
+  // CONFIRMAR_CITAS-062: solo «se calculó la ruta» (resultado) y «direcciones actualizadas», sin ningún dato de la ruta.
+  onUsage: (kind, details) => { void usage.log(kind, details); },
   provider: myRoutesGeoapify ? createCloudRoutes(myRoutesGeoapify) : null,
   // CONFIRMAR_CITAS-022: asistente de direcciones con CartoCiudad (modo `suggest` de la función; sin créditos de Geoapify).
   autocomplete: myRoutesGeoapify ? createCloudAddressSuggest(myRoutesGeoapify) : null,
@@ -2373,6 +2414,7 @@ function bindEvents() {
     void routeSession().catch(() => window.__CC_SHOW_INIT_ERROR__?.());
   });
   $("signOut").addEventListener("click", async () => {
+    await usage.log("sign_out");
     disposeWifiAccess(activeUser?.id, { clearChoice: true });
     hideWorkspacePanels();
     issuesUI.reset(); adminRoutesUI.reset(); adminLocationsUI.reset(); staffRoutesUI.reset();
@@ -2404,7 +2446,15 @@ function bindEvents() {
     }
   });
   $("adminNewAccount").addEventListener("click", () => $("adminAccountDialog").showModal());
-  $("adminActivityAll").addEventListener("click", () => { adminActivityOffset = 0; $("adminActivityDialog").showModal(); void loadAdminActivity(); });
+  $("adminActivityAll").addEventListener("click", () => openAdminActivity());
+  for (const id of ["adminActivityUser", "adminActivityRole", "adminActivityKind", "adminActivityDay"]) {
+    $(id).addEventListener("change", () => { adminActivityOffset = 0; void loadAdminActivity(); });
+  }
+  $("adminActivityClear").addEventListener("click", () => {
+    for (const id of ["adminActivityUser", "adminActivityRole", "adminActivityKind", "adminActivityDay"]) $(id).value = "";
+    adminActivityOffset = 0;
+    void loadAdminActivity();
+  });
   for (const [button, dialog] of [["adminTeamDialogClose", "adminTeamDialog"], ["adminAccountDialogClose", "adminAccountDialog"],
     ["adminRetentionClose", "adminRetentionDialog"], ["adminActivityClose", "adminActivityDialog"]]) {
     $(button).addEventListener("click", () => $(dialog).close());

@@ -1,8 +1,8 @@
 // CONFIRMAR_CITAS-061: lectura del TEXTO impreso de la etiqueta con el reconocimiento de texto que ya trae Wifi Connect
 // (Tesseract en local: `wifi-connect/vendor/tesseract`, sin red y sin librerías nuevas). Varios pasos de mejora de imagen, cada uno se
 // interpreta con `parseLabelOcr` y las lecturas se unen por voto. La foto solo vive en memoria y el motor se cierra al terminar.
-import { adaptiveThreshold, denoise, grayToRgba, resize, stretch, toGray } from "./label-qr-reader.mjs?v=3routes47";
-import { MARK_OK, isComplete, mergeParses, parseLabelOcr } from "./label-qr-text.mjs?v=3routes47";
+import { adaptiveThreshold, denoise, grayToRgba, resize, stretch, toGray } from "./label-qr-reader.mjs?v=3routes48";
+import { MARK_OK, isComplete, mergeParses, parseLabelOcr } from "./label-qr-text.mjs?v=3routes48";
 
 export const OCR_LANGUAGES = "eng";
 export const OCR_LIMITS = { maxSide: 2400, recognizeTimeoutMs: 25000, initTimeoutMs: 45000, budgetMs: 50000 };

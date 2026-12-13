@@ -233,7 +233,8 @@ test("la barra y el inicio solo existen para el Administrador; los demás roles 
   for (const id of ["masterViewTabs", "appointmentsPanel", "masterPanel", "masterTechniciansPanel"]) assert.ok(html.includes(`id="${id}"`), id);
   // Lo que se pide a la base es lo que ya se pedía: ninguna llamada nueva salvo la ruta de hoy de cada técnico (la misma de «Ver ruta»).
   const rpcs = [...new Set([...app.matchAll(/supabase\.rpc\("(cc_admin_[a-z_]+|cc_staff_[a-z_]+|cc_manage_[a-z_]+)"/g)].map(m => m[1]))].sort();
-  assert.deepEqual(rpcs, ["cc_admin_audit_page", "cc_admin_global_settings", "cc_admin_team_list", "cc_admin_user_directory", "cc_manage_technician_membership", "cc_staff_technician_route_day"]);
+  // 062: la actividad (de gestión y de uso) llega por una sola función nueva, con las comprobaciones en el servidor.
+  assert.deepEqual(rpcs, ["cc_admin_global_settings", "cc_admin_team_list", "cc_admin_user_directory", "cc_manage_technician_membership", "cc_staff_technician_route_day"]);
   assert.match(app, /if \(activeProfile\?\.role !== "admin"\) return;\n  const generation = \+\+adminRoutesGeneration;/);
 });
 
@@ -253,7 +254,7 @@ test("nada se pierde: cada función del antiguo inicio sigue accesible (lista «
     ["Direcciones del técnico", 'id="adminLocationsDialog"', /label: "Direcciones", run: \(\) => adminLocationsUI\.open\(profile\)/],
     ["Ver Mis rutas (botón «Ver ruta»)", 'id="staffRoutesDialog"', /onViewRoute: canView \? \(\) => staffRoutesUI\.open\(profile\) : null/],
     ["Asignar o quitar técnico de un equipo", 'id="adminAccounts"', /setAdminTechnicianTeam\(team\.id, profile\.user_id, !enabled\)/],
-    ["Historial de actividad completo (Ver todo)", 'id="adminActivityDialog"', /adminActivityAll"\)\.addEventListener\("click"[\s\S]*loadAdminActivity/],
+    ["Historial de actividad completo (Ver todo)", 'id="adminActivityDialog"', /adminActivityAll"\)\.addEventListener\("click", \(\) => openAdminActivity\(\)\)[\s\S]*loadAdminActivity/],
     ["Rutas de técnicos (vista de citas)", 'id="adminRoutesPanel"', /\$\("adminRoutesTab"\)\.addEventListener\("click", \(\) => setAdminView\("routes"\)\)/],
     ["Reportes de errores (con su número de pendientes)", 'id="adminPendingBadge"', /openAdminInbox/],
     ["Reactivar piloto", 'id="adminRoutesStatusStart"', /adminPilotPanel\.start\(\)/],
@@ -293,10 +294,10 @@ test("móvil: recuadros en columna, filas en tarjetas y sin desbordar; el menú 
   assert.match(app, /querySelectorAll\("\.admin-row-menu\[open\], \.admin-team-menu\[open\], #adminAccountMenu\[open\]"\)/);
 });
 
-test("se publica (módulo, estilos y diálogos) y la versión es 3routes47", () => {
+test("se publica (módulo, estilos y diálogos) y la versión es 3routes48", () => {
   const flujo = leer(".github/workflows/pages.yml"), html = leer("index.html");
   for (const archivo of ["admin-home.mjs", "admin-home.css"]) assert.match(flujo, new RegExp(`^\\s+${archivo.replace(/[.\-]/g, "\\$&")}$`, "m"), archivo);
-  assert.match(html, /<link rel="stylesheet" href="\.\/admin-home\.css\?v=3routes47">/);
-  assert.match(html, /<meta name="app-build" content="3routes47">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes47";/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/admin-home\.css\?v=3routes48">/);
+  assert.match(html, /<meta name="app-build" content="3routes48">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes48";/);
 });

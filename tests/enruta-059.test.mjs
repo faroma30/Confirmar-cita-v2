@@ -289,7 +289,7 @@ test("la pestaña está en la barra, se carga al tocarla y nunca se abre sola; c
   const html = leer("index.html"), app = leer("app.js");
   assert.match(html, /<button id="labelToolTab" type="button" aria-pressed="false" aria-controls="labelQrPanel">Etiqueta QR<\/button>/);
   assert.match(html, /<section id="labelQrPanel" class="hidden labelqr-panel"/);
-  assert.match(html, /<link rel="stylesheet" href="\.\/label-qr\.css\?v=3routes47">/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/label-qr\.css\?v=3routes48">/);
   const importaciones = app.match(/import\("\.\/label-qr-ui\.mjs[^)]*\)/g) || [];
   assert.equal(importaciones.length, 1);
   assert.ok(!/^import .*label-qr/m.test(app), "sin import estático");
@@ -312,9 +312,9 @@ test("se publica (HTML, CSS y módulos), y las librerías de QR ya estaban publi
   assert.ok(fs.existsSync(new URL("../wifi-connect/vendor/qrcode-generator.js", import.meta.url)));
 });
 
-test("versión 3routes47", () => {
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes47">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes47";/);
+test("versión 3routes48", () => {
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes48">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes48";/);
 });
 
 // ---------------------------------------------------------------- vista DOM con un documento simulado

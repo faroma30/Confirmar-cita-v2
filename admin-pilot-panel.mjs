@@ -1,6 +1,6 @@
 // CONFIRMAR_CITAS-058: el Administrador ve si el piloto de rutas está parado o en pausa (y por qué) y puede reactivarlo.
 // Solo lo OFRECE: la función Edge y la base vuelven a exigir el rol (403 para técnicos y Master). No toca ningún límite.
-import { describePilot } from "./my-routes-pilot.mjs?v=3routes47";
+import { describePilot } from "./my-routes-pilot.mjs?v=3routes48";
 
 export const startConfirmation = "Reactivar el piloto permite calcular rutas otra vez a todos los técnicos. No cambia ningún límite "
   + "(1.000 créditos y 200 consultas al día). ¿Continuar?";

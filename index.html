@@ -4,27 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e5e6f">
-  <meta name="app-build" content="3routes47">
+  <meta name="app-build" content="3routes48">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://qbjydrltoxysydujtyns.supabase.co; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
   <title>EnRuta · Acceso de equipo</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3routes47">
-  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes47">
-  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes47">
+  <link rel="manifest" href="./manifest.webmanifest?v=3routes48">
+  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes48">
+  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes48">
   <meta name="apple-mobile-web-app-title" content="EnRuta">
-  <link rel="stylesheet" href="./app.css?v=3routes47">
-  <link rel="stylesheet" href="./agenda.css?v=3routes47">
-  <link rel="stylesheet" href="./admin-directory.css?v=3routes47">
-  <link rel="stylesheet" href="./tool-categories.css?v=3routes47">
-  <link rel="stylesheet" href="./label-qr.css?v=3routes47">
-  <link rel="stylesheet" href="./admin-home.css?v=3routes47">
+  <link rel="stylesheet" href="./app.css?v=3routes48">
+  <link rel="stylesheet" href="./agenda.css?v=3routes48">
+  <link rel="stylesheet" href="./admin-directory.css?v=3routes48">
+  <link rel="stylesheet" href="./tool-categories.css?v=3routes48">
+  <link rel="stylesheet" href="./label-qr.css?v=3routes48">
+  <link rel="stylesheet" href="./admin-home.css?v=3routes48">
 </head>
 <body>
   <main class="shell">
     <header class="header hero">
       <button id="reportError" class="hero-report hidden" type="button" aria-label="Reportar error" title="Reportar error"><span aria-hidden="true">⚠</span><span class="report-label">Reportar error</span><span id="reportUnreadBadge" class="report-badge hidden" aria-label="Respuestas nuevas"></span></button>
       <div class="hero-inner">
-        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes47" alt="EnRuta" width="210" height="74">
+        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes48" alt="EnRuta" width="210" height="74">
         <h1>EnRuta<span id="runningBuild" class="running-build"></span></h1>
       </div>
       <div class="hero-actions">
@@ -66,6 +66,7 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
         <button class="button primary full" type="submit">Entrar</button>
       </form>
+      <p class="fine usage-notice" id="usageNoticeLogin">EnRuta registra la actividad de uso (entradas y acciones, sin datos de clientes) durante 30 días para la gestión del equipo.</p>
       <p class="fine login-help">¿Aún no tienes acceso? Contacta con tu Jefe de Equipo o Administrador para solicitarlo.</p>
       <p class="fine dev-credit">Desarrollador: Fabián Rodríguez Martínez</p>
     </section>
@@ -171,7 +172,14 @@
         <form id="retentionForm"><label for="retentionDays">Días naturales (Europe/Madrid)</label><select id="retentionDays"><option value="3">3 días</option><option value="7">7 días</option><option value="15">15 días</option><option value="30">30 días</option></select><div class="dialog-actions"><button id="adminRetentionClose" class="button secondary" type="button">Cerrar</button><button class="button primary" type="submit">Guardar configuración</button></div></form>
       </dialog>
       <dialog id="adminActivityDialog" class="app-dialog" aria-labelledby="adminActivityTitle">
-        <h2 id="adminActivityTitle">Historial de actividad</h2>
+        <h2 id="adminActivityTitle">Actividad</h2>
+        <div class="admin-activity-filters" role="group" aria-label="Filtrar la actividad">
+          <label>Persona<select id="adminActivityUser"><option value="">Todas</option></select></label>
+          <label>Rol<select id="adminActivityRole"><option value="">Todos</option><option value="technician">Técnico</option><option value="master">Master</option></select></label>
+          <label>Tipo<select id="adminActivityKind"><option value="">Todos</option><option value="entries">Entradas</option><option value="routes">Rutas</option><option value="appointments">Citas</option><option value="tools">Herramientas</option><option value="management">Gestión</option></select></label>
+          <label>Día<input id="adminActivityDay" type="date"></label>
+          <button id="adminActivityClear" class="button secondary" type="button">Quitar filtros</button>
+        </div>
         <div id="adminActivity" class="account-list" aria-live="polite"></div>
         <div class="dashboard-pagination"><button id="adminActivityPrevious" class="button secondary" type="button">Anterior</button><span id="adminActivityPage"></span><button id="adminActivityNext" class="button secondary" type="button">Siguiente</button></div>
         <div class="dialog-actions"><button id="adminActivityClose" class="button secondary" type="button">Cerrar</button></div>
@@ -337,6 +345,7 @@
       </section>
       <section id="personalSettingsPanel" class="panel settings-screen hidden" aria-labelledby="settingsTitle">
           <div class="settings-screen-header"><button id="settingsClose" class="button quiet settings-back" type="button">← Volver</button><h2 id="settingsTitle" tabindex="-1">Ajustes</h2></div>
+          <p class="fine usage-notice" id="usageNoticeSettings">EnRuta registra la actividad de uso (entradas y acciones, sin datos de clientes) durante 30 días para la gestión del equipo.</p>
           <div id="agendaSettingsGroup">
           <form id="presentationNameForm" class="presentation-name-form">
             <label for="presentationName">Nombre que aparecerá en los mensajes de WhatsApp</label>
@@ -470,8 +479,8 @@
       </dialog>
     </section>
   </main>
-  <script src="./config.js?v=3routes47"></script>
-  <script src="./startup-status.js?v=3routes47"></script>
-  <script type="module" src="./app.js?v=3routes47"></script>
+  <script src="./config.js?v=3routes48"></script>
+  <script src="./startup-status.js?v=3routes48"></script>
+  <script type="module" src="./app.js?v=3routes48"></script>
 </body>
 </html>
