@@ -289,7 +289,7 @@ test("la pestaña está en la barra, se carga al tocarla y nunca se abre sola; c
   const html = leer("index.html"), app = leer("app.js");
   assert.match(html, /<button id="labelToolTab" type="button" aria-pressed="false" aria-controls="labelQrPanel">Etiqueta QR<\/button>/);
   assert.match(html, /<section id="labelQrPanel" class="hidden labelqr-panel"/);
-  assert.match(html, /<link rel="stylesheet" href="\.\/label-qr\.css\?v=3routes46">/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/label-qr\.css\?v=3routes47">/);
   const importaciones = app.match(/import\("\.\/label-qr-ui\.mjs[^)]*\)/g) || [];
   assert.equal(importaciones.length, 1);
   assert.ok(!/^import .*label-qr/m.test(app), "sin import estático");
@@ -312,9 +312,9 @@ test("se publica (HTML, CSS y módulos), y las librerías de QR ya estaban publi
   assert.ok(fs.existsSync(new URL("../wifi-connect/vendor/qrcode-generator.js", import.meta.url)));
 });
 
-test("versión 3routes46", () => {
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes46">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes46";/);
+test("versión 3routes47", () => {
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes47">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes47";/);
 });
 
 // ---------------------------------------------------------------- vista DOM con un documento simulado
@@ -413,15 +413,16 @@ test("vista: construye la pantalla, cambia de modo, recoge lo escrito y dibuja e
   delete globalThis.ImageData;
 });
 
-test("regresión (3routes46 → 3routes46): el panel de Etiqueta QR no se mueve dentro de EnRuta al arrancar (en el iPhone salía vacío)", () => {
+test("regresión (3routes44 → 3routes45): los paneles propios de #workspace no se mueven dentro de EnRuta al arrancar (el de Etiqueta QR salía vacío en el iPhone; 060: también la barra del Administrador)", () => {
   const app = leer("app.js"), html = leer("index.html");
   const lista = app.match(/if \(!\[([^\]]+)\]\.includes\(child\.id\)\) confirmarToolContent\.append\(child\);/)?.[1] ?? "";
   const propios = lista.match(/"(\w+)"/g).map(texto => texto.slice(1, -1));
-  const ids = [...html.slice(html.indexOf('<section id="workspace"'), html.indexOf('<section id="workspaceWelcome"')).matchAll(/<(?:nav|section|div) id="(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(ids, ["workspace", "toolCategories", "wifiConnectPanel", "labelQrPanel", "confirmarToolContent"]);
-  for (const id of ids.slice(1)) assert.ok(propios.includes(id), `${id} debe quedarse como hijo directo de #workspace`);
-  // Simulación del arranque: ningún panel de herramienta acaba dentro de EnRuta.
-  const hijos = ids.slice(1).map(id => ({ id }));
-  const movidos = hijos.filter(hijo => !propios.includes(hijo.id));
-  assert.deepEqual(movidos, []);
+  const espacio = html.slice(html.indexOf('<section id="workspace"'), html.indexOf('<section id="workspaceWelcome"'));
+  for (const id of ["adminBar", "toolCategories", "wifiConnectPanel", "labelQrPanel", "confirmarToolContent"]) {
+    assert.ok(espacio.includes(`id="${id}"`), `${id} sigue en el HTML`);
+    assert.ok(propios.includes(id), `${id} debe quedarse como hijo directo de #workspace`);
+  }
+  // Orden de los hijos directos: barra del Administrador, pestañas de herramientas y sus paneles.
+  const orden = ["adminBar", "toolCategories", "wifiConnectPanel", "labelQrPanel", "confirmarToolContent"].map(id => espacio.indexOf(`id="${id}"`));
+  assert.deepEqual([...orden].sort((x, y) => x - y), orden);
 });

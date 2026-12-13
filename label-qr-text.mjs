@@ -3,7 +3,7 @@
 // Reglas: nunca se inventa un valor; lo que no se lee con seguridad queda vacío y marcado («missing») o relleno y marcado para
 // revisar («doubtful»). Correcciones solo por posición: en referencia, lote y fecha todo son cifras (O→0, I/L→1, S→5, B→8, Z→2); la
 // serie admite letras y cifras y no se corrige, solo se marca si hay caracteres confundibles con poca confianza.
-import { LABEL_MODELS, buildLabelText } from "./label-qr-core.mjs?v=3routes46";
+import { LABEL_MODELS, buildLabelText } from "./label-qr-core.mjs?v=3routes47";
 
 export const MARK_OK = "ok";
 export const MARK_DOUBTFUL = "doubtful";

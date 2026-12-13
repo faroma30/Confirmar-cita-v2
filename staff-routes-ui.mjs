@@ -10,10 +10,10 @@
 import {
   arrivalAfter, buildLegs, combineActivities, formatRouteLocation, homeArrival, locationlessEdits,
   recommendedDeparture, shortAddress, validateRouteLocation,
-} from "./my-routes.mjs?v=3routes46";
-import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes46";
-import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes46";
-import { createAdminPilotPanel } from "./admin-pilot-panel.mjs?v=3routes46";
+} from "./my-routes.mjs?v=3routes47";
+import { absorbRecord, legSignatures, lookupRecord, madridDay, persistableRecord, signatureTexts } from "./my-routes-saved.mjs?v=3routes47";
+import { calculateStaffRoute, legsToRequest } from "./admin-route-calc.mjs?v=3routes47";
+import { createAdminPilotPanel } from "./admin-pilot-panel.mjs?v=3routes47";
 
 // Decisión del Director (nota 1 del encargo 049, 03/12/2026 10:06): el jefe de equipo ve las direcciones de las citas igual
 // que el Administrador (solo de su equipo, hoy y mañana). Lo que no ve nunca son las direcciones privadas del técnico.

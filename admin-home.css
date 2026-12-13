@@ -1,0 +1,88 @@
+/* CONFIRMAR_CITAS-060: inicio del Administrador ordenado y compacto (barra superior, tarjetas de «Hoy», lista del equipo y actividad reciente). */
+body.is-admin .header.hero { display:none; }
+/* La bienvenida grande ya no hace falta: el nombre y el rol están en «Mi cuenta ▾» y en la barra. */
+body.is-admin #workspaceWelcome { display:none; }
+/* El inicio no va dentro de una caja blanca: las tarjetas ya tienen la suya. */
+.admin-home.panel { background:transparent; border:0; box-shadow:none; padding:0; }
+.admin-sr-only { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+.admin-bar.hidden, .admin-status-box.hidden, .admin-pill.hidden { display:none!important; }
+.admin-bar { margin:0 0 16px; padding:0; background:#fff; border:1px solid #e1e7e9; border-radius:14px; }
+.admin-bar-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 14px; }
+.admin-bar-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+.admin-bar-logo { width:30px; height:30px; border-radius:8px; background:#0e5a66; flex:none; }
+.admin-bar-brand strong { font-size:19px; font-weight:800; color:#111a1d; }
+.admin-bar-role { font-size:14px; color:#4a5a5f; }
+.admin-bar-build { font-size:11px; color:#5b6a6f; }
+.admin-bar-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.admin-pill { min-height:36px; padding:0 14px; border:0; border-radius:99px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.admin-pill.admin-tone-ok { background:#e3f2ea; color:#1f6b45; }
+.admin-pill.admin-tone-warn { background:#fff1dc; color:#8a4b00; }
+.admin-pill.admin-tone-error { background:#fde7e5; color:#a3231a; }
+.admin-pill.admin-tone-muted { background:#f1f3f4; color:#4a5a5f; }
+.admin-bar-button { min-height:40px; display:inline-flex; align-items:center; gap:8px; }
+.admin-account-dropdown, .admin-team-menu, .admin-row-menu { position:relative; }
+.admin-account-dropdown > summary, .admin-team-menu > summary { min-height:40px; display:inline-flex; align-items:center; padding:0 14px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer; list-style:none; }
+.admin-team-menu > summary { border:1px solid #c9d3d6; background:#fff; }
+.admin-account-dropdown > summary::-webkit-details-marker, .admin-team-menu > summary::-webkit-details-marker, .admin-row-menu > summary::-webkit-details-marker { display:none; }
+.admin-menu-options { position:absolute; z-index:30; top:calc(100% + 4px); left:0; min-width:230px; max-width:min(92vw,320px); display:grid; gap:2px; padding:6px; background:#fff; border:1px solid #c9d3d6; border-radius:12px; box-shadow:0 8px 24px #0e5a6626; }
+.admin-menu-right { left:auto; right:0; }
+.admin-menu-name { margin:0; padding:8px 10px 4px; font-size:13px; font-weight:700; color:#111a1d; }
+.admin-menu-option { min-height:40px; padding:8px 10px; border:0; border-radius:8px; background:transparent; font:inherit; font-size:14px; text-align:left; color:#111a1d; cursor:pointer; }
+.admin-menu-option:hover, .admin-menu-option:focus-visible { background:#eef4f5; }
+.admin-menu-option.is-selected { font-weight:700; }
+.admin-menu-group { display:grid; gap:2px; margin-top:4px; padding-top:4px; border-top:1px solid #eef2f3; }
+.admin-status-box { display:grid; gap:8px; padding:12px 14px; border-top:1px solid #eef2f3; }
+.admin-status-text { margin:0; font-size:14px; line-height:1.5; color:#111a1d; }
+.admin-status-actions { display:flex; gap:8px; }
+.admin-home-title { margin:0 0 12px; font-size:24px; font-weight:800; color:#111a1d; }
+.admin-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.admin-card { display:flex; flex-direction:column; gap:4px; padding:14px 16px; background:#fff; border:1px solid #e1e7e9; border-radius:14px; min-width:0; }
+.admin-card-title { font-size:13px; font-weight:700; color:#4a5a5f; }
+.admin-card-value { font-size:24px; font-weight:800; color:#111a1d; }
+.admin-card.admin-tone-ok .admin-card-value { color:#1f6b45; }
+.admin-card.admin-tone-warn .admin-card-value { color:#8a4b00; }
+.admin-card.admin-tone-error .admin-card-value { color:#a3231a; }
+.admin-card-caption { font-size:13px; color:#5b6a6f; overflow-wrap:anywhere; }
+.admin-home-main { display:flex; gap:16px; align-items:flex-start; }
+.admin-list-card { flex:1 1 0; min-width:0; background:#fff; border:1px solid #e1e7e9; border-radius:14px; }
+.admin-recent-card { width:290px; flex:none; padding:14px 16px; background:#fff; border:1px solid #e1e7e9; border-radius:14px; }
+.admin-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 14px; }
+.admin-search { flex:1 1 180px; min-width:0; margin:0; }
+.admin-search input { margin:0; min-height:40px; }
+.admin-rows { display:grid; }
+.admin-row { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(0,.9fr) minmax(0,1.5fr) 104px 44px; align-items:center; gap:10px; padding:10px 14px; border-top:1px solid #eef2f3; }
+.admin-row-disabled { opacity:.75; }
+.admin-row-id { display:flex; align-items:center; gap:10px; min-width:0; }
+.admin-avatar { width:32px; height:32px; flex:none; border-radius:16px; background:#ddebee; color:#0e5a66; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.admin-row-text { display:flex; flex-direction:column; min-width:0; }
+.admin-row-text strong { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.admin-row-text small { font-size:12px; color:#5b6a6f; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.admin-row-role { font-size:14px; color:#4a5a5f; }
+.admin-row-state { display:flex; flex-wrap:wrap; gap:6px; }
+.admin-badge { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; background:#f1f3f4; color:#4a5a5f; }
+.admin-badge.admin-tone-ok { background:#e3f2ea; color:#1f6b45; }
+.admin-badge.admin-tone-warn { background:#fff1dc; color:#8a4b00; }
+.admin-badge.admin-status-disabled { background:#fde7e5; color:#a3231a; }
+.admin-badge.admin-status-pending { background:#fff1dc; color:#8a4b00; }
+.admin-row-view { min-height:36px; border:1px solid #0e5a66; border-radius:9px; background:#fff; color:#0e5a66; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.admin-row-view.hidden { display:block!important; visibility:hidden; }
+.admin-row-menu > summary { width:44px; min-height:36px; display:flex; align-items:center; justify-content:center; border-radius:9px; font-size:20px; line-height:1; cursor:pointer; list-style:none; color:#3b4a4f; }
+.admin-row-menu > summary:focus-visible, .admin-row-menu > summary:hover { background:#eef4f5; }
+.admin-row-menu .admin-menu-options { left:auto; right:0; }
+.admin-link { border:0; background:transparent; color:#0e5a66; font:inherit; font-size:13px; font-weight:700; cursor:pointer; padding:6px 0; }
+.admin-recent-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:4px; }
+.admin-recent-head h3 { margin:0; font-size:16px; }
+.admin-recent-item { display:flex; flex-direction:column; gap:2px; padding:10px 0; border-top:1px solid #eef2f3; }
+.admin-recent-title { font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.admin-recent-detail { font-size:12px; color:#5b6a6f; }
+.admin-empty { margin:8px 0 0; font-size:13px; color:#5b6a6f; }
+@media (max-width:900px) { .admin-home-main { flex-direction:column; } .admin-recent-card { width:100%; box-sizing:border-box; } }
+@media (max-width:680px) {
+  .admin-cards { grid-template-columns:1fr; }
+  .admin-row { grid-template-columns:1fr 44px; grid-template-areas:"id menu" "role role" "state state" "view view"; gap:8px; }
+  .admin-row > .admin-row-id { grid-area:id; } .admin-row > .admin-row-role { grid-area:role; } .admin-row > .admin-row-state { grid-area:state; }
+  .admin-row > .admin-row-view { grid-area:view; } .admin-row > .admin-row-menu, .admin-row > .admin-row-menu-empty { grid-area:menu; }
+  .admin-row-view.hidden { display:none!important; }
+  .admin-bar-row { padding:8px 10px; }
+  .admin-toolbar > .admin-team-host, .admin-toolbar > .button { flex:1 1 auto; }
+}

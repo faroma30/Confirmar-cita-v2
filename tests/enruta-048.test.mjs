@@ -295,7 +295,8 @@ test("Migración: una sola función de lectura, solo Administrador y jefe de equ
 });
 test("Aplicación: la acción «Ver Mis rutas» está para el Administrador (Cuentas) y el jefe de equipo (Mis técnicos) y se publica", () => {
   const app = leer("app.js");
-  assert.match(app, /label: "Ver Mis rutas", run: \(\) => staffRoutesUI\.open\(profile\)/);
+  // 060: en el inicio del Administrador es el botón «Ver ruta» de cada técnico (antes, una acción del menú).
+  assert.match(app, /onViewRoute: canView \? \(\) => staffRoutesUI\.open\(profile\) : null/);
   assert.match(app, /routes\.textContent = "Ver Mis rutas"/);
   assert.match(app, /staffRoutesUI\.open\(\{ user_id: technicianId, display_name: name \}\)/);
   assert.match(app, /createCloudAddressSuggest\(myRoutesGeoapify, \{ role: "admin" \}\)/);

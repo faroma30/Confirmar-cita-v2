@@ -326,11 +326,11 @@ test("privacidad: los módulos nuevos no usan red ni guardan fotos; el motor de 
   assert.equal([...leer("label-qr-ui.mjs").matchAll(/storage\.setItem\(/g)].length, 1, "solo se guarda el modelo y la referencia");
 });
 
-test("los módulos nuevos se publican y la versión es 3routes46", () => {
+test("los módulos nuevos se publican y la versión es 3routes47", () => {
   const flujo = leer(".github/workflows/pages.yml");
   for (const archivo of ["label-qr-text.mjs", "label-qr-ocr.mjs"]) assert.match(flujo, new RegExp(`^\\s+${archivo.replace(/[.\-]/g, "\\$&")}$`, "m"), archivo);
-  assert.match(leer("index.html"), /<meta name="app-build" content="3routes46">/);
-  assert.match(leer("app.js"), /const APP_BUILD = "3routes46";/);
+  assert.match(leer("index.html"), /<meta name="app-build" content="3routes47">/);
+  assert.match(leer("app.js"), /const APP_BUILD = "3routes47";/);
   assert.match(leer("label-qr.css"), /labelqr-doubt/);
 });
 

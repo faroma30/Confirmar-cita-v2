@@ -46,6 +46,8 @@ jobs:
             label-qr-text.mjs
             label-qr-ocr.mjs
             label-qr-ui.mjs
+            admin-home.mjs
+            admin-home.css
             admin-locations-ui.mjs
             admin-route-calc.mjs
             admin-pilot-panel.mjs

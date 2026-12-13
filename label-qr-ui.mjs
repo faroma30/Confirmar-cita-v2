@@ -1,10 +1,10 @@
 // CONFIRMAR_CITAS-059: pestaña «Etiqueta QR». Controlador (lógica, sin DOM: se prueba con una vista falsa) y vista DOM.
 // Todo ocurre en el móvil: ni el texto ni las fotos se envían, se suben ni se guardan (solo se recuerdan el modelo y la referencia
 // del último uso, en el propio móvil). Sin servicios externos: el QR lo genera y lo lee código local (el que ya trae Wifi Connect).
-import { LABEL_FIELDS, LABEL_MODELS, buildLabelText, cleanReadText, encodeQr, labelFieldLabel, normalizeField, qrToPixels } from "./label-qr-core.mjs?v=3routes46";
-import { READ_MESSAGES, readLabelQr } from "./label-qr-reader.mjs?v=3routes46";
-import { FIELD_NAMES, MARK_DOUBTFUL, MARK_MISSING, MARK_OK, combineReads, emptyParse } from "./label-qr-text.mjs?v=3routes46";
-import { createLabelOcr } from "./label-qr-ocr.mjs?v=3routes46";
+import { LABEL_FIELDS, LABEL_MODELS, buildLabelText, cleanReadText, encodeQr, labelFieldLabel, normalizeField, qrToPixels } from "./label-qr-core.mjs?v=3routes47";
+import { READ_MESSAGES, readLabelQr } from "./label-qr-reader.mjs?v=3routes47";
+import { FIELD_NAMES, MARK_DOUBTFUL, MARK_MISSING, MARK_OK, combineReads, emptyParse } from "./label-qr-text.mjs?v=3routes47";
+import { createLabelOcr } from "./label-qr-ocr.mjs?v=3routes47";
 
 export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 export const storageKey = userId => `cc-v2-label-qr-${userId}`;
@@ -204,7 +204,7 @@ export function loadQrcodeLocal(doc = globalThis.document) {
   if (typeof globalThis.qrcode === "function") return Promise.resolve(globalThis.qrcode);
   qrcodePromise ??= new Promise((resolve, reject) => {
     const script = doc.createElement("script");
-    script.src = new URL("./wifi-connect/vendor/qrcode-generator.js?v=3routes46", import.meta.url).href;
+    script.src = new URL("./wifi-connect/vendor/qrcode-generator.js?v=3routes47", import.meta.url).href;
     script.onload = () => typeof globalThis.qrcode === "function" ? resolve(globalThis.qrcode) : reject(new Error("QR no disponible"));
     script.onerror = () => { qrcodePromise = null; reject(new Error("QR no disponible")); };
     doc.head.append(script);

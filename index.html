@@ -4,26 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e5e6f">
-  <meta name="app-build" content="3routes46">
+  <meta name="app-build" content="3routes47">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://qbjydrltoxysydujtyns.supabase.co; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
   <title>EnRuta · Acceso de equipo</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3routes46">
-  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes46">
-  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes46">
+  <link rel="manifest" href="./manifest.webmanifest?v=3routes47">
+  <link rel="icon" type="image/svg+xml" href="./icons/icono-enruta.svg?v=3routes47">
+  <link rel="apple-touch-icon" href="./icons/enruta-apple-touch-180.png?v=3routes47">
   <meta name="apple-mobile-web-app-title" content="EnRuta">
-  <link rel="stylesheet" href="./app.css?v=3routes46">
-  <link rel="stylesheet" href="./agenda.css?v=3routes46">
-  <link rel="stylesheet" href="./admin-directory.css?v=3routes46">
-  <link rel="stylesheet" href="./tool-categories.css?v=3routes46">
-  <link rel="stylesheet" href="./label-qr.css?v=3routes46">
+  <link rel="stylesheet" href="./app.css?v=3routes47">
+  <link rel="stylesheet" href="./agenda.css?v=3routes47">
+  <link rel="stylesheet" href="./admin-directory.css?v=3routes47">
+  <link rel="stylesheet" href="./tool-categories.css?v=3routes47">
+  <link rel="stylesheet" href="./label-qr.css?v=3routes47">
+  <link rel="stylesheet" href="./admin-home.css?v=3routes47">
 </head>
 <body>
   <main class="shell">
     <header class="header hero">
       <button id="reportError" class="hero-report hidden" type="button" aria-label="Reportar error" title="Reportar error"><span aria-hidden="true">⚠</span><span class="report-label">Reportar error</span><span id="reportUnreadBadge" class="report-badge hidden" aria-label="Respuestas nuevas"></span></button>
       <div class="hero-inner">
-        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes46" alt="EnRuta" width="210" height="74">
+        <img class="brand-logo" src="./icons/marca-enruta.svg?v=3routes47" alt="EnRuta" width="210" height="74">
         <h1>EnRuta<span id="runningBuild" class="running-build"></span></h1>
       </div>
       <div class="hero-actions">
@@ -83,6 +84,29 @@
       </form>
     </section>
     <section id="workspace" class="hidden">
+      <header id="adminBar" class="admin-bar hidden" aria-label="Administración">
+        <div class="admin-bar-row">
+          <div class="admin-bar-brand"><span class="admin-bar-logo" aria-hidden="true"></span><strong>EnRuta</strong><span class="admin-bar-role">Administrador</span><span id="adminBuild" class="admin-bar-build"></span></div>
+          <div class="admin-bar-actions">
+            <button id="adminRoutesStatus" class="admin-pill admin-tone-muted hidden" type="button" aria-expanded="false" aria-controls="adminRoutesStatusBox">Rutas: comprobando…</button>
+            <button id="adminIssuesTab" class="button secondary admin-bar-button" type="button">Reportes <span id="adminPendingBadge" class="report-badge hidden"></span></button>
+            <details id="adminAccountMenu" class="admin-account-dropdown">
+              <summary>Mi cuenta ▾</summary>
+              <div class="admin-menu-options admin-menu-right">
+                <p id="adminAccountName" class="admin-menu-name"></p>
+                <button id="adminMenuSettings" class="admin-menu-option" type="button">Ajustes</button>
+                <button id="adminMenuRetention" class="admin-menu-option" type="button">Retención de datos…</button>
+                <button id="adminMenuSignOut" class="admin-menu-option" type="button">Cerrar sesión</button>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div id="adminRoutesStatusBox" class="admin-status-box hidden" role="status">
+          <p id="adminRoutesStatusText" class="admin-status-text"></p>
+          <div class="admin-status-actions"><button id="adminRoutesStatusStart" class="button secondary hidden" type="button">Reactivar piloto</button></div>
+          <p id="adminRoutesStatusResult" class="muted" role="status"></p>
+        </div>
+      </header>
       <nav id="toolCategories" class="tool-categories hidden" aria-label="Herramientas" role="group">
         <button id="confirmarToolTab" type="button" aria-pressed="true" aria-controls="confirmarToolContent">EnRuta</button>
         <button id="wifiToolTab" type="button" aria-pressed="false" aria-controls="wifiConnectPanel">Wifi Connect</button>
@@ -105,51 +129,53 @@
         <p>Cargando el panel de administración…</p>
       </section>
       <nav id="adminViewTabs" class="master-view-tabs hidden" aria-label="Vistas de Administración">
-        <button id="adminManagementTab" class="button primary" type="button">Gestión</button>
+        <button id="adminManagementTab" class="button primary" type="button">Inicio</button>
         <button id="adminRoutesTab" class="button secondary" type="button">Rutas de técnicos</button>
-        <button id="adminIssuesTab" class="button secondary" type="button">Reportes de errores <span id="adminPendingBadge" class="report-badge hidden"></span></button>
       </nav>
-      <section id="adminPanel" class="panel hidden">
-        <div class="section-heading"><div><p class="eyebrow">SOLO ADMINISTRACIÓN</p><h2>Gestión del sistema</h2></div></div>
-        <div id="adminSummary" class="dashboard-summary" aria-label="Resumen administrativo"></div>
-        <div class="admin-grid">
-          <section class="subpanel">
-            <h3>Crear equipo</h3>
-            <form id="teamForm"><label for="teamName">Nombre del equipo</label><input id="teamName" required maxlength="120"><button class="button primary" type="submit">Crear equipo</button></form>
+      <section id="adminPanel" class="panel admin-home hidden" aria-labelledby="adminHomeTitle">
+        <h2 id="adminHomeTitle" class="admin-home-title">Hoy</h2>
+        <div id="adminSummary" class="admin-cards" aria-label="Resumen de hoy"></div>
+        <div class="admin-home-main">
+          <section class="admin-list-card" aria-label="Personas del equipo">
+            <div class="admin-toolbar">
+              <div id="adminTeamMenuHost" class="admin-team-host"></div>
+              <label class="admin-search"><span class="admin-sr-only">Buscar</span><input id="adminAccountSearch" type="search" autocomplete="off" placeholder="Buscar por nombre o matrícula"></label>
+              <button id="adminNewAccount" class="button primary" type="button">+ Nueva cuenta</button>
+            </div>
+            <div id="adminAccounts" class="admin-rows" aria-live="polite"></div>
           </section>
-          <section class="subpanel">
-            <h3>Crear cuenta</h3>
-            <form id="accountForm">
-              <label for="newDisplayName">Nombre completo del perfil</label><input id="newDisplayName" required maxlength="120">
-              <label for="newPresentationName">Nombre en mensajes</label><input id="newPresentationName" required maxlength="120">
-              <label for="newEmployeeId">Matrícula</label><input id="newEmployeeId" required minlength="6" maxlength="32">
-              <label for="newRole">Rol</label><select id="newRole"><option value="technician">Técnico</option><option value="master">Master</option></select>
-              <fieldset id="teamChoices"><legend>Equipos</legend><div class="muted">Cargando equipos…</div></fieldset>
-              <button class="button primary" type="submit">Crear cuenta</button>
-            </form>
-            <p class="fine">La contraseña inicial es la matrícula normalizada (mayúsculas, sin espacios ni guiones). Entrégala personalmente. Quien conozca la matrícula puede tomar el control antes de que su titular la cambie; el cambio obligatorio no verifica identidad.</p>
-          </section>
-          <section class="subpanel">
-            <h3>Retención central</h3>
-            <form id="retentionForm"><label for="retentionDays">Días naturales (Europe/Madrid)</label><select id="retentionDays"><option value="3">3 días</option><option value="7">7 días</option><option value="15">15 días</option><option value="30">30 días</option></select><button class="button secondary" type="submit">Guardar configuración</button></form>
-          </section>
+          <aside class="admin-recent-card" aria-labelledby="adminRecentTitle">
+            <div class="admin-recent-head"><h3 id="adminRecentTitle">Actividad reciente</h3><button id="adminActivityAll" class="admin-link" type="button">Ver todo</button></div>
+            <div id="adminRecent" class="admin-recent-list"></div>
+          </aside>
         </div>
-        <h3 class="list-title">Equipos</h3><div id="adminTeams" class="account-list"></div>
-        <h3 class="list-title">Cuentas del módulo</h3>
-        <div class="dashboard-filters admin-account-filters" role="group" aria-label="Buscar y filtrar cuentas">
-          <label>Nombre o matrícula<input id="adminAccountSearch" type="search" autocomplete="off"></label>
-          <label>Rol<select id="adminAccountRole"><option value="">Todos</option><option value="admin">Administrador</option><option value="master">Master</option><option value="technician">Técnico</option></select></label>
-          <label>Equipo<select id="adminAccountTeam"><option value="">Todos</option></select></label>
-          <label>Estado<select id="adminAccountStatus"><option value="">Todos</option><option value="active">Activos</option><option value="disabled">Desactivados</option></select></label>
-          <button id="clearAdminAccountFilters" class="button secondary" type="button">Limpiar filtros</button>
-        </div>
-        <div id="adminAccounts" class="admin-account-directory"></div>
-        <section class="dashboard-section" aria-labelledby="adminActivityTitle">
-          <h3 id="adminActivityTitle" class="list-title">Historial de actividad</h3>
-          <div id="adminActivity" class="account-list" aria-live="polite"></div>
-          <div class="dashboard-pagination"><button id="adminActivityPrevious" class="button secondary" type="button">Anterior</button><span id="adminActivityPage"></span><button id="adminActivityNext" class="button secondary" type="button">Siguiente</button></div>
-        </section>
       </section>
+      <dialog id="adminTeamDialog" class="app-dialog" aria-labelledby="adminTeamDialogTitle">
+        <h2 id="adminTeamDialogTitle">Crear equipo</h2>
+        <form id="teamForm"><label for="teamName">Nombre del equipo</label><input id="teamName" required maxlength="120"><div class="dialog-actions"><button id="adminTeamDialogClose" class="button secondary" type="button">Cerrar</button><button class="button primary" type="submit">Crear equipo</button></div></form>
+      </dialog>
+      <dialog id="adminAccountDialog" class="app-dialog" aria-labelledby="adminAccountDialogTitle">
+        <h2 id="adminAccountDialogTitle">Crear cuenta</h2>
+        <form id="accountForm">
+          <label for="newDisplayName">Nombre completo del perfil</label><input id="newDisplayName" required maxlength="120">
+          <label for="newPresentationName">Nombre en mensajes</label><input id="newPresentationName" required maxlength="120">
+          <label for="newEmployeeId">Matrícula</label><input id="newEmployeeId" required minlength="6" maxlength="32">
+          <label for="newRole">Rol</label><select id="newRole"><option value="technician">Técnico</option><option value="master">Master</option></select>
+          <fieldset id="teamChoices"><legend>Equipos</legend><div class="muted">Cargando equipos…</div></fieldset>
+          <div class="dialog-actions"><button id="adminAccountDialogClose" class="button secondary" type="button">Cerrar</button><button class="button primary" type="submit">Crear cuenta</button></div>
+        </form>
+        <p class="fine">La contraseña inicial es la matrícula normalizada (mayúsculas, sin espacios ni guiones). Entrégala personalmente. Quien conozca la matrícula puede tomar el control antes de que su titular la cambie; el cambio obligatorio no verifica identidad.</p>
+      </dialog>
+      <dialog id="adminRetentionDialog" class="app-dialog" aria-labelledby="adminRetentionTitle">
+        <h2 id="adminRetentionTitle">Retención central</h2>
+        <form id="retentionForm"><label for="retentionDays">Días naturales (Europe/Madrid)</label><select id="retentionDays"><option value="3">3 días</option><option value="7">7 días</option><option value="15">15 días</option><option value="30">30 días</option></select><div class="dialog-actions"><button id="adminRetentionClose" class="button secondary" type="button">Cerrar</button><button class="button primary" type="submit">Guardar configuración</button></div></form>
+      </dialog>
+      <dialog id="adminActivityDialog" class="app-dialog" aria-labelledby="adminActivityTitle">
+        <h2 id="adminActivityTitle">Historial de actividad</h2>
+        <div id="adminActivity" class="account-list" aria-live="polite"></div>
+        <div class="dashboard-pagination"><button id="adminActivityPrevious" class="button secondary" type="button">Anterior</button><span id="adminActivityPage"></span><button id="adminActivityNext" class="button secondary" type="button">Siguiente</button></div>
+        <div class="dialog-actions"><button id="adminActivityClose" class="button secondary" type="button">Cerrar</button></div>
+      </dialog>
       <section id="adminRoutesPanel" class="panel hidden" aria-labelledby="adminRoutesTitle">
         <h2 id="adminRoutesTitle">Rutas de técnicos</h2>
         <div class="dashboard-filters">
@@ -444,8 +470,8 @@
       </dialog>
     </section>
   </main>
-  <script src="./config.js?v=3routes46"></script>
-  <script src="./startup-status.js?v=3routes46"></script>
-  <script type="module" src="./app.js?v=3routes46"></script>
+  <script src="./config.js?v=3routes47"></script>
+  <script src="./startup-status.js?v=3routes47"></script>
+  <script type="module" src="./app.js?v=3routes47"></script>
 </body>
 </html>

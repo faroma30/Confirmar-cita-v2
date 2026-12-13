@@ -1,27 +1,29 @@
-import { setupReleaseUpdate } from "./release-update.mjs?v=3routes46";
-import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes46";
+import { setupReleaseUpdate } from "./release-update.mjs?v=3routes47";
+import { saveCancellationDraft, readCancellationDraft, clearCancellationDraft } from "./cancellation-draft.mjs?v=3routes47";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm";
-import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes46";
-import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes46";
-import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes46";
-import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes46";
-import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes46";
-import { captureSubmittedForm } from "./form-events.mjs?v=3routes46";
-import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes46";
-import { createIssuesUI } from "./issues-ui.mjs?v=3routes46";
-import { createPushUI } from "./push-ui.mjs?v=3routes46";
-import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes46";
-import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes46";
-import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes46";
-import { createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes46";
-import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes46";
-import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes46";
-import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes46";
-import { adminCounts, filterAdminAccounts, filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes46";
-import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes46";
-import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes46";
-import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes46";
-import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes46";
+import { mountMyRoutes } from "./my-routes-ui.mjs?v=3routes47";
+import { createRpcRouteLocations } from "./my-routes.mjs?v=3routes47";
+import { decodeToaFragment, parseToaRoute, toaPasteAllowed, toaPasteAllowedUser, toaSummary } from "./toa-import.mjs?v=3routes47";
+import { createCloudAddressSuggest, createCloudRoutes } from "./my-routes-cloud.mjs?v=3routes47";
+import { createRpcRouteDays } from "./my-routes-saved.mjs?v=3routes47";
+import { captureSubmittedForm } from "./form-events.mjs?v=3routes47";
+import { createSettingsNavigation } from "./settings-navigation.mjs?v=3routes47";
+import { createIssuesUI } from "./issues-ui.mjs?v=3routes47";
+import { createPushUI } from "./push-ui.mjs?v=3routes47";
+import { isActiveAdminProfile } from "./admin-wifi-ocr-source.mjs?v=3routes47";
+import { createAdminRoutesUI } from "./admin-routes-ui.mjs?v=3routes47";
+import { createAdminLocationsUI } from "./admin-locations-ui.mjs?v=3routes47";
+import { buildStaffRoute, createStaffRoutesUI } from "./staff-routes-ui.mjs?v=3routes47";
+import { createAdminPilotPanel } from "./admin-pilot-panel.mjs?v=3routes47";
+import { buildAccountRow, buildTeamMenu, classifyRoute, filterHomeAccounts, pilotCard, recentActivity, renderCards, renderRecent, routesCard, routesPill, techniciansCard } from "./admin-home.mjs?v=3routes47";
+import { createMasterNavigationStorage } from "./master-navigation.mjs?v=3routes47";
+import { appendCancellationReason } from "./cancellation-reason.mjs?v=3routes47";
+import { buildCancellationMailto, CANCELLATION_RECIPIENT_LIMITS, createCancellationRecipientEditor } from "./cancellation-recipients.mjs?v=3routes47";
+import { filterVisits, masterTeamSummary, renderVisitCounters, renderVisitFilters, visitNodes } from "./dashboard-insights.mjs?v=3routes47";
+import { agendaFromActivities, cleanMapAddress, normalizePhoneForCall, normalizePhoneForWhatsApp, parseOracleInstallations, stableSourceKey } from "./agenda-parser.mjs?v=3routes47";
+import { derivePresentationName, fillAppointmentTemplate } from "./message-template.mjs?v=3routes47";
+import { appointmentDateLabels, buildMapsUrl, buildWhatsAppUrl, compareImportedAppointment, dateOffset, madridDate } from "./agenda-parity.mjs?v=3routes47";
+import { createIgnoredWorkCard } from "./ignored-work.mjs?v=3routes47";
 
 const $ = (id) => document.getElementById(id);
 // CONFIRMAR_CITAS-046/049: «Enviar a EnRuta» del script de TOA abre la app con la ruta en el fragmento (#toa=…).
@@ -59,9 +61,9 @@ function readToaCode(userId) {
 const confirmarToolContent = $("confirmarToolContent");
 for (const child of [...$("workspace").children]) {
   // CONFIRMAR_CITAS-059: «labelQrPanel» también es un panel propio de herramienta: si no está aquí, se movería dentro de EnRuta y quedaría oculto.
-  if (!["toolCategories", "wifiConnectPanel", "labelQrPanel", "confirmarToolContent"].includes(child.id)) confirmarToolContent.append(child);
+  if (!["adminBar", "toolCategories", "wifiConnectPanel", "labelQrPanel", "confirmarToolContent"].includes(child.id)) confirmarToolContent.append(child);
 }
-const SETTINGS_VIEW_IDS = ["workspaceWelcome", "adminViewTabs", "adminPanel", "adminRoutesPanel", "masterViewTabs", "appointmentsPanel", "masterSummaryPanel", "masterPanel", "masterTechniciansPanel", "masterCreatePanel", "issuesPanel"];
+const SETTINGS_VIEW_IDS = ["adminBar", "workspaceWelcome", "adminViewTabs", "adminPanel", "adminRoutesPanel", "masterViewTabs", "appointmentsPanel", "masterSummaryPanel", "masterPanel", "masterTechniciansPanel", "masterCreatePanel", "issuesPanel"];
 const config = window.CONFIRMAR_CITAS_CONFIG ?? {};
 const configured = typeof config.url === "string"
   && config.url.startsWith("https://")
@@ -75,6 +77,12 @@ let activeProfile = null;
 let teamsForActor = [];
 let adminAccounts = [];
 let adminActivityOffset = 0;
+// CONFIRMAR_CITAS-060: inicio del Administrador (equipo elegido, rutas de hoy por técnico, estado del piloto).
+let adminHomeTeamId = "";
+let adminHomeRoutes = null;
+let adminRoutesGeneration = 0;
+let adminPilotState = null;
+let adminPilotGeneration = 1;
 const ADMIN_ACTIVITY_PAGE_SIZE = 20;
 let appointmentTeams = [];
 let selectedAppointmentTeam = "";
@@ -104,7 +112,7 @@ let masterRouteFilter = "all";
 let selectedMasterView = "appointments";
 let activeLoginAttempt = null;
 const masterNavigation = createMasterNavigationStorage(window.localStorage);
-const APP_BUILD = "3routes46";
+const APP_BUILD = "3routes47";
 let selectedTool = "confirmar";
 let wifiInstance = null;
 let wifiLoadPromise = null;
@@ -121,6 +129,10 @@ function toolOverlayOpen() { return settingsNavigation.isOpen() || issuesNavigat
 function updateToolVisibility() {
   const allowed = Boolean(activeUser?.id && activeProfile?.status === "active" && activeProfile?.activation_verified_at && !activeProfile?.must_change_password);
   const overlay = toolOverlayOpen();
+  // CONFIRMAR_CITAS-060: la barra del Administrador sustituye al encabezado grande (solo para él; los demás roles no cambian).
+  const adminChrome = allowed && activeProfile?.role === "admin";
+  document.body.classList.toggle("is-admin", adminChrome);
+  setVisible("adminBar", adminChrome && !overlay);
   setVisible("toolCategories", allowed && !overlay);
   $("workspace").classList.toggle("wifi-active", allowed && !overlay && selectedTool === "wifi");
   setVisible("wifiConnectPanel", allowed && !overlay && selectedTool === "wifi");
@@ -142,7 +154,7 @@ async function selectTool(tool, { push = true } = {}) {
     $("labelQrPanel").textContent = "Preparando Etiqueta QR…";
     try {
       if (!labelLoadPromise) {
-        labelLoadPromise = import("./label-qr-ui.mjs?v=3routes46").then(module => module.mountLabelQr($("labelQrPanel"), userId));
+        labelLoadPromise = import("./label-qr-ui.mjs?v=3routes47").then(module => module.mountLabelQr($("labelQrPanel"), userId));
         labelLoadPromise.catch(() => {});
       }
       const instance = await labelLoadPromise;
@@ -291,15 +303,78 @@ const staffRoutesUI = createStaffRoutesUI({
   invoke: config.myRoutesGeoapifyEnabled === true ? (...args) => supabase.functions.invoke(...args) : null,
   confirmAction: message => window.confirm(message),
 });
+// CONFIRMAR_CITAS-060: estado del piloto de rutas siempre visible en la barra del Administrador (el del 058) y «Reactivar piloto».
+const adminPilotPanel = createAdminPilotPanel({
+  invoke: config.myRoutesGeoapifyEnabled === true ? (...args) => supabase.functions.invoke(...args) : null,
+  getUser: () => activeUser, role: () => activeProfile?.role,
+  line: () => $("adminRoutesStatusText"), button: () => $("adminRoutesStatusStart"), result: () => $("adminRoutesStatusResult"),
+  confirmAction: message => window.confirm(message), current: () => adminPilotGeneration, alwaysShow: true,
+  onState: (_, state) => { adminPilotState = state ?? null; updateAdminRoutesPill(); renderAdminHomeCards(); },
+});
+function updateAdminRoutesPill() {
+  const pill = $("adminRoutesStatus");
+  const info = adminPilotState ? routesPill(adminPilotState, new Date()) : null;
+  const available = config.myRoutesGeoapifyEnabled === true && activeProfile?.role === "admin";
+  pill.classList.toggle("hidden", !available);
+  if (!available) return;
+  pill.textContent = info ? info.text : "Rutas: comprobando…";
+  pill.className = `admin-pill admin-tone-${info ? info.tone : "muted"}`;
+}
+function renderAdminHomeCards() {
+  if (activeProfile?.role !== "admin") return;
+  renderCards(document, $("adminSummary"), [
+    techniciansCard(teamsForActor, adminAccounts), routesCard(adminAccounts, adminHomeRoutes),
+    config.myRoutesGeoapifyEnabled === true ? pilotCard(adminPilotState, new Date())
+      : { id: "pilot", title: "Piloto de rutas", value: "No activado", tone: "muted", caption: "El cálculo de rutas no está activado en esta versión." },
+  ]);
+}
+async function refreshAdminPilot() {
+  if (activeProfile?.role !== "admin" || config.myRoutesGeoapifyEnabled !== true) return;
+  await adminPilotPanel.refresh();
+}
+/** Ruta de HOY de cada técnico activo: un cálculo por técnico (como «Ver Mis rutas»), de tres en tres; lo que falla queda «No disponible». */
+async function refreshAdminRoutes() {
+  if (activeProfile?.role !== "admin") return;
+  const generation = ++adminRoutesGeneration;
+  const technicians = adminAccounts.filter((item) => item.role === "technician" && item.status === "active");
+  adminHomeRoutes = null;
+  renderAdminHomeCards();
+  renderAdminAccounts();
+  const states = new Map();
+  const today = todayMadrid();
+  let next = 0;
+  const worker = async () => {
+    while (next < technicians.length) {
+      const technician = technicians[next++];
+      try {
+        const { data, error } = await supabase.rpc("cc_staff_technician_route_day", { p_technician_id: technician.user_id, p_work_date: today });
+        if (error) throw error;
+        states.set(technician.user_id, classifyRoute(await buildStaffRoute(technician.user_id, data)));
+      } catch { states.set(technician.user_id, "error"); }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (generation !== adminRoutesGeneration || activeProfile?.role !== "admin") return;
+  adminHomeRoutes = states;
+  renderAdminHomeCards();
+  renderAdminAccounts();
+}
+function refreshAdminHome() {
+  if (activeProfile?.role !== "admin" || selectedAdminView !== "management") return;
+  void refreshAdminPilot();
+  void refreshAdminRoutes();
+}
 let selectedAdminView = "management";
 function setAdminView(view) {
   if (activeProfile?.role !== "admin") return;
+  const previousView = selectedAdminView;
   selectedAdminView = view === "routes" ? "routes" : "management";
   setVisible("adminPanel", selectedAdminView === "management");
   setVisible("adminRoutesPanel", selectedAdminView === "routes");
   $("adminManagementTab").className = `button ${selectedAdminView === "management" ? "primary" : "secondary"}`;
   $("adminRoutesTab").className = `button ${selectedAdminView === "routes" ? "primary" : "secondary"}`;
   if (selectedAdminView === "routes") void adminRoutesUI.load();
+  else if (previousView === "routes") refreshAdminHome();
 }
 
 function addLocalDays(date, days) {
@@ -425,7 +500,8 @@ function clearRolePanelResults() {
   masterTeamTechnicians = new Map();
   masterRouteRows = [];
   $("masterRouteFilters").replaceChildren();
-  for (const id of ["adminSummary", "adminTeams", "adminAccounts", "adminActivity",
+  adminHomeRoutes = null; adminPilotState = null; adminHomeTeamId = ""; adminRoutesGeneration++; adminPilotGeneration++;
+  for (const id of ["adminSummary", "adminRecent", "adminAccounts", "adminActivity",
     "masterSummaryTotals", "masterSummaryTechnicians"]) {
     $(id).replaceChildren();
   }
@@ -803,114 +879,6 @@ function addTeamOption(container, team, checked = false, radio = false) {
   text.textContent = team.name;
   label.append(input, text);
   container.append(label);
-}
-
-function makeAccountCard(profile, teams = [], actions = []) {
-  const card = document.createElement("article");
-  card.className = "account-card";
-  const main = document.createElement("div");
-  const title = document.createElement("h4");
-  title.textContent = profile.display_name;
-  const detail = document.createElement("p");
-  const roleName = profile.role === "master" ? "Master" : profile.role === "admin" ? "Administrador" : profile.role === "technician" ? "Técnico" : "Equipo";
-  const stateName = profile.status ?? profile.account_status ?? "";
-  detail.textContent = `${roleName} · ${stateName}${profile.must_change_password ? " · activación pendiente" : ""}`;
-  main.append(title, detail);
-  if (profile.role === "technician" && Object.hasOwn(profile, "employee_id")) {
-    const identifier = document.createElement("p");
-    identifier.textContent = `Matrícula: ${profile.employee_id || "—"}`;
-    main.append(identifier);
-  }
-  if (teams.length) {
-    const teamLine = document.createElement("p");
-    teamLine.textContent = teams.join(" · ");
-    main.append(teamLine);
-  }
-  const buttonBox = document.createElement("div");
-  buttonBox.className = "account-actions";
-  for (const action of actions) {
-    const button = document.createElement("button");
-    button.className = "button secondary";
-    button.type = "button";
-    button.textContent = action.label;
-    button.addEventListener("click", action.run);
-    buttonBox.append(button);
-  }
-  card.append(main, buttonBox);
-  return card;
-}
-
-function makeAdminAccountRow(profile, teams = [], actions = []) {
-  const row = document.createElement("article");
-  row.className = `admin-account-row${profile.role === "admin" ? " admin-account-self" : ""}`;
-
-  const identity = document.createElement("div");
-  identity.className = "admin-account-identity";
-  const name = document.createElement("strong");
-  name.textContent = profile.display_name;
-  const role = document.createElement("span");
-  role.className = "admin-account-role";
-  role.textContent = profile.role === "admin" ? "Administrador" : profile.role === "master" ? "Master" : "Técnico";
-  identity.append(name, role);
-
-  const details = document.createElement("div");
-  details.className = "admin-account-meta";
-  const identifier = document.createElement("span");
-  identifier.textContent = profile.role === "admin" ? "Usuario: admin" : `Matrícula: ${profile.employee_id_display || "—"}`;
-  const team = document.createElement("span");
-  team.textContent = `Equipo: ${teams.length ? teams.join(" · ") : "Sin equipo"}`;
-  details.append(identifier, team);
-
-  const state = document.createElement("div");
-  state.className = "admin-account-state";
-  const status = document.createElement("span");
-  const disabled = profile.status === "disabled";
-  status.className = `admin-account-status ${disabled ? "disabled" : profile.status === "active" ? "active" : "pending"}`;
-  status.textContent = disabled ? "Desactivado" : profile.status === "active" ? "Activo" : "Pendiente";
-  state.append(status);
-  if (profile.must_change_password) {
-    const pending = document.createElement("span");
-    pending.className = "admin-account-activation";
-    pending.textContent = "Cambio de contraseña pendiente";
-    state.append(pending);
-  }
-
-  row.append(identity, details, state);
-  if (actions.length) {
-    const menu = document.createElement("details");
-    menu.className = "admin-account-menu";
-    const summary = document.createElement("summary");
-    summary.textContent = "Acciones";
-    summary.setAttribute("aria-label", `Acciones de ${profile.display_name}`);
-    const options = document.createElement("div");
-    options.className = "admin-account-menu-options";
-    for (const action of actions) {
-      const button = document.createElement("button");
-      button.className = "admin-account-menu-option";
-      button.type = "button";
-      button.textContent = action.label;
-      button.addEventListener("click", () => {
-        menu.open = false;
-        action.run();
-      });
-      options.append(button);
-    }
-    menu.addEventListener("toggle", () => {
-      if (!menu.open) return;
-      for (const other of row.parentElement?.querySelectorAll(".admin-account-menu[open]") ?? []) {
-        if (other !== menu) other.open = false;
-      }
-    });
-    menu.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        menu.open = false;
-        summary.focus();
-      }
-    });
-    menu.append(summary, options);
-    row.append(menu);
-  }
-  return row;
 }
 
 function makeMasterTechnicianCard(profile, teamName, actions = []) {
@@ -1930,48 +1898,9 @@ async function loadAdminPanel() {
   teamsForActor = Array.isArray(teamsResult.data) ? teamsResult.data : [];
   adminAccounts = Array.isArray(accountsResult.data) ? accountsResult.data : [];
   adminRoutesUI.setDirectory(teamsForActor, adminAccounts);
-  const counts = adminCounts(teamsForActor, adminAccounts);
-  const summary = $("adminSummary");
-  summary.replaceChildren();
-  for (const [label, value] of [
-    ["Equipos", counts.teams], ["Masters activos", counts.activeMasters],
-    ["Técnicos activos", counts.activeTechnicians],
-    ["Técnicos desactivados", counts.disabledTechnicians], ["Usuarios", counts.users],
-  ]) {
-    const card = document.createElement("div"); card.className = "dashboard-stat";
-    const number = document.createElement("strong"); number.textContent = String(value);
-    const caption = document.createElement("span"); caption.textContent = label;
-    card.append(number, caption); summary.append(card);
-  }
-  const teamList = $("adminTeams");
-  teamList.replaceChildren();
-  for (const team of teamsForActor) {
-    const active = team.active === true;
-    teamList.append(makeAccountCard(
-      { display_name: team.name, role: "team", status: active ? "Activo" : "Inactivo" },
-      [],
-      [
-        {
-          label: "Editar nombre",
-          run: async () => {
-            const name = window.prompt("Nombre del equipo", team.name);
-            if (name === null || !name.trim() || name.trim() === team.name) return;
-            try {
-              await invokeAdmin({ action: "rename_team", team_id: team.id, name: name.trim() });
-              notify("Nombre del equipo actualizado.", "success");
-              await loadAdminPanel();
-            } catch { notify("No se pudo cambiar el nombre del equipo.", "error"); }
-          },
-        },
-        {
-          label: active ? "Desactivar equipo" : "Activar equipo",
-          run: () => invokeAdmin({ action: "set_team_status", team_id: team.id, active: !active })
-            .then(loadAdminPanel).catch(() => notify("No se pudo cambiar el estado del equipo.", "error")),
-        },
-      ],
-    ));
-  }
-  if (!teamsForActor.length) teamList.textContent = "Aún no hay equipos.";
+  if (adminHomeTeamId && !teamsForActor.some((team) => team.id === adminHomeTeamId)) adminHomeTeamId = "";
+  $("adminAccountName").textContent = `${activeProfile?.display_name ?? "Administrador"} · Administrador`;
+  $("adminBuild").textContent = APP_BUILD;
   const choices = $("teamChoices");
   choices.replaceChildren();
   const legend = document.createElement("legend");
@@ -1990,29 +1919,48 @@ async function loadAdminPanel() {
   if (settingsResult.data?.retention_days != null) {
     $("retentionDays").value = String(settingsResult.data.retention_days);
   }
-  const teamFilter = $("adminAccountTeam");
-  const selectedTeam = teamFilter.value;
-  teamFilter.replaceChildren(new Option("Todos", ""),
-    ...teamsForActor.map((team) => new Option(team.name, team.id)));
-  if (teamsForActor.some((team) => team.id === selectedTeam)) teamFilter.value = selectedTeam;
+  renderAdminHomeCards();
   renderAdminAccounts();
   void loadAdminActivity();
+  refreshAdminHome();
   return true;
+}
+
+/** Acciones del equipo elegido (las de la antigua lista «Equipos»). */
+function adminTeamActions(team) {
+  const active = team.active === true;
+  return [
+    {
+      label: "Editar nombre",
+      run: async () => {
+        const name = window.prompt("Nombre del equipo", team.name);
+        if (name === null || !name.trim() || name.trim() === team.name) return;
+        try {
+          await invokeAdmin({ action: "rename_team", team_id: team.id, name: name.trim() });
+          notify("Nombre del equipo actualizado.", "success");
+          await loadAdminPanel();
+        } catch { notify("No se pudo cambiar el nombre del equipo.", "error"); }
+      },
+    },
+    {
+      label: active ? "Desactivar equipo" : "Activar equipo",
+      run: () => invokeAdmin({ action: "set_team_status", team_id: team.id, active: !active })
+        .then(loadAdminPanel).catch(() => notify("No se pudo cambiar el estado del equipo.", "error")),
+    },
+  ];
 }
 
 function renderAdminAccounts() {
   const target = $("adminAccounts");
   target.replaceChildren();
-  const accounts = filterAdminAccounts(adminAccounts, {
-    text: $("adminAccountSearch").value,
-    role: $("adminAccountRole").value,
-    teamId: $("adminAccountTeam").value,
-    status: $("adminAccountStatus").value,
-  });
-  const adminRows = document.createElement("div");
-  adminRows.className = "admin-account-rows";
-  const workerRows = document.createElement("div");
-  workerRows.className = "admin-account-rows";
+  const host = $("adminTeamMenuHost");
+  host.replaceChildren(buildTeamMenu(document, {
+    teams: teamsForActor, selectedId: adminHomeTeamId,
+    onSelect: (id) => { adminHomeTeamId = id; renderAdminAccounts(); },
+    onCreate: () => $("adminTeamDialog").showModal(),
+    teamActions: adminTeamActions,
+  }));
+  const accounts = filterHomeAccounts(adminAccounts, { text: $("adminAccountSearch").value, teamId: adminHomeTeamId });
   for (const profile of accounts) {
     const memberships = Array.isArray(profile.teams) ? profile.teams : [];
     const names = memberships.map((membership) => `${membership.team_name}${membership.membership_status === "active" ? "" : " (desactivado)"}`);
@@ -2063,7 +2011,6 @@ function renderAdminAccounts() {
     // CONFIRMAR_CITAS-046: solo el Administrador ve y edita las direcciones de un técnico (esta lista es solo suya).
     if (profile.role === "technician" && activeProfile?.role === "admin") {
       actions.push({ label: "Direcciones", run: () => adminLocationsUI.open(profile) });
-      actions.push({ label: "Ver Mis rutas", run: () => staffRoutesUI.open(profile) });
     }
     if (profile.role === "technician" && profile.status !== "disabled") {
       for (const team of teamsForActor.filter((item) => item.active)) {
@@ -2075,19 +2022,22 @@ function renderAdminAccounts() {
         });
       }
     }
-    (profile.role === "admin" ? adminRows : workerRows).append(makeAdminAccountRow(profile, names, actions));
+    // «Ver Mis rutas» ya no está en el menú: es el botón «Ver ruta» de la fila (solo técnicos, solo el Administrador).
+    const canView = profile.role === "technician" && activeProfile?.role === "admin";
+    const routeState = profile.role === "technician" && profile.status === "active"
+      ? (adminHomeRoutes ? adminHomeRoutes.get(profile.user_id) ?? "error" : "loading") : null;
+    target.append(buildAccountRow(document, {
+      profile, teamNames: names, route: routeState, actions,
+      onViewRoute: canView ? () => staffRoutesUI.open(profile) : null,
+    }));
   }
-  for (const [label, rows] of [["Cuenta Administrador", adminRows], ["Masters y técnicos", workerRows]]) {
-    if (!rows.childElementCount) continue;
-    const group = document.createElement("section");
-    group.className = "admin-account-group";
-    const heading = document.createElement("h4");
-    heading.textContent = label;
-    group.append(heading, rows);
-    target.append(group);
+  if (!accounts.length) {
+    const empty = document.createElement("p");
+    empty.className = "admin-empty admin-empty-list";
+    empty.textContent = adminAccounts.some((item) => item.role !== "admin")
+      ? "No hay cuentas que coincidan con la búsqueda." : "Aún no hay cuentas de equipo.";
+    target.append(empty);
   }
-  if (!accounts.length) target.textContent = adminAccounts.length
-    ? "No hay cuentas que coincidan con los filtros." : "Aún no hay cuentas de equipo.";
 }
 
 const ADMIN_AUDIT_LABELS = Object.freeze({
@@ -2111,12 +2061,15 @@ async function loadAdminActivity() {
   target.replaceChildren();
   if (error || !data || !Array.isArray(data.items)) {
     target.textContent = "No se pudo cargar el historial de actividad.";
+    if (adminActivityOffset === 0) { const recent = $("adminRecent"); const note = document.createElement("p"); note.className = "admin-empty"; note.textContent = "No se pudo cargar la actividad."; recent.replaceChildren(note); }
     $("adminActivityPage").textContent = "";
     $("adminActivityPrevious").disabled = true;
     $("adminActivityNext").disabled = true;
     return;
   }
   const total = Math.max(0, Number(data.total) || 0);
+  // 060: las 3 últimas del historial (primera página) alimentan «Actividad reciente».
+  if (adminActivityOffset === 0) renderRecent(document, $("adminRecent"), recentActivity(data.items, 3));
   for (const row of data.items) {
     const card = document.createElement("article"); card.className = "dashboard-activity";
     const heading = document.createElement("strong");
@@ -2401,6 +2354,8 @@ function bindEvents() {
   $("settingsToggle").addEventListener("click", () => { settingsNavigation.open(); updateToolVisibility(); });
   $("settingsClose").addEventListener("click", () => { settingsNavigation.close(); queueMicrotask(updateToolVisibility); });
   $("reportError").addEventListener("click", () => queueMicrotask(updateToolVisibility));
+  // 060: «Reportes» ahora está en la barra del Administrador: al abrir el buzón la barra se oculta como el resto y vuelve al cerrarlo.
+  $("adminIssuesTab").addEventListener("click", () => queueMicrotask(updateToolVisibility));
   $("issuesClose").addEventListener("click", () => queueMicrotask(updateToolVisibility));
   $("confirmarToolTab").addEventListener("click", () => { void selectTool("confirmar"); });
   $("wifiToolTab").addEventListener("click", () => { void selectTool("wifi"); });
@@ -2441,18 +2396,32 @@ function bindEvents() {
   });
   $("masterTechniciansTab").addEventListener("click", () => setMasterView("technicians"));
   $("masterCreateTab").addEventListener("click", () => setMasterView("create"));
-  for (const id of ["adminAccountSearch", "adminAccountRole", "adminAccountTeam", "adminAccountStatus"]) {
-    $(id).addEventListener(id === "adminAccountSearch" ? "input" : "change", renderAdminAccounts);
-  }
+  // CONFIRMAR_CITAS-060: inicio del Administrador (un solo buscador, menús ⋯ y «Equipo ▾», barra superior y cuadros de diálogo).
+  $("adminAccountSearch").addEventListener("input", renderAdminAccounts);
   document.addEventListener("click", (event) => {
-    for (const menu of document.querySelectorAll("#adminAccounts .admin-account-menu[open]")) {
+    for (const menu of document.querySelectorAll(".admin-row-menu[open], .admin-team-menu[open], #adminAccountMenu[open]")) {
       if (!menu.contains(event.target)) menu.open = false;
     }
   });
-  $("clearAdminAccountFilters").addEventListener("click", () => {
-    for (const id of ["adminAccountSearch", "adminAccountRole", "adminAccountTeam", "adminAccountStatus"]) $(id).value = "";
-    renderAdminAccounts();
+  $("adminNewAccount").addEventListener("click", () => $("adminAccountDialog").showModal());
+  $("adminActivityAll").addEventListener("click", () => { adminActivityOffset = 0; $("adminActivityDialog").showModal(); void loadAdminActivity(); });
+  for (const [button, dialog] of [["adminTeamDialogClose", "adminTeamDialog"], ["adminAccountDialogClose", "adminAccountDialog"],
+    ["adminRetentionClose", "adminRetentionDialog"], ["adminActivityClose", "adminActivityDialog"]]) {
+    $(button).addEventListener("click", () => $(dialog).close());
+  }
+  $("adminRoutesStatus").addEventListener("click", () => {
+    const box = $("adminRoutesStatusBox");
+    const open = box.classList.contains("hidden");
+    box.classList.toggle("hidden", !open);
+    $("adminRoutesStatus").setAttribute("aria-expanded", String(open));
+    if (open) void refreshAdminPilot();
   });
+  $("adminRoutesStatusStart").addEventListener("click", () => { void adminPilotPanel.start().then(() => refreshAdminHome()); });
+  $("adminMenuSettings").addEventListener("click", () => { $("adminAccountMenu").open = false; $("settingsToggle").click(); });
+  $("adminMenuRetention").addEventListener("click", () => { $("adminAccountMenu").open = false; $("adminRetentionDialog").showModal(); });
+  $("adminMenuSignOut").addEventListener("click", () => { $("adminAccountMenu").open = false; $("signOut").click(); });
+  // Al cerrar «Ver ruta» (se pudo calcular o reactivar el piloto) el inicio se actualiza solo.
+  $("staffRoutesDialog").addEventListener("close", () => refreshAdminHome());
   $("adminActivityPrevious").addEventListener("click", () => {
     adminActivityOffset = Math.max(0, adminActivityOffset - ADMIN_ACTIVITY_PAGE_SIZE);
     void loadAdminActivity();
@@ -2552,6 +2521,7 @@ function bindEvents() {
     try {
       await invokeAdmin({ action: "create_team", name: $("teamName").value });
       $("teamName").value = "";
+      $("adminTeamDialog").close();
       notify("Equipo creado.", "success");
       await loadAdminPanel();
     } catch { notify("No se pudo crear el equipo.", "error"); }
@@ -2575,6 +2545,7 @@ function bindEvents() {
     try {
       const result = await createAccount(formData, role, teamIds);
       form.reset();
+      $("adminAccountDialog").close();
       notify(result.message, "success");
       try {
         const refreshed = await loadAdminPanel();
@@ -2609,6 +2580,7 @@ function bindEvents() {
     event.preventDefault();
     try {
       await invokeAdmin({ action: "set_retention_days", days: Number($("retentionDays").value) });
+      $("adminRetentionDialog").close();
       notify("Retención actualizada.", "success");
     } catch { notify("No se pudo cambiar la retención.", "error"); }
   });
